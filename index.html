@@ -470,8 +470,8 @@ tr:hover td { background: var(--surface2); }
         <div class="form-group">
           <label>API Provider</label>
           <select id="set-provider">
-            <option value="openai">OpenAI</option>
             <option value="deepseek" selected>DeepSeek</option>
+            <option value="openai">OpenAI</option>
             <option value="claude">Claude (Anthropic)</option>
             <option value="custom">自定义 (兼容 OpenAI)</option>
           </select>
@@ -482,11 +482,18 @@ tr:hover td { background: var(--surface2); }
         </div>
         <div class="form-group">
           <label>模型名称</label>
-          <input type="text" id="set-model" placeholder="deepseek-chat / gpt-4o-mini / ..." value="deepseek-chat">
+          <input type="text" id="set-model" placeholder="deepseek-v4-pro / gpt-4o-mini / ..." value="deepseek-v4-pro">
+        </div>
+        <div class="form-group">
+          <label>思考强度</label>
+          <select id="set-reasoning-effort">
+            <option value="high" selected>high</option>
+            <option value="max">max</option>
+          </select>
         </div>
         <div class="form-group">
           <label>API 基础地址 (自定义时使用)</label>
-          <input type="text" id="set-baseurl" placeholder="https://api.deepseek.com/v1" value="https://api.deepseek.com/v1">
+          <input type="text" id="set-baseurl" placeholder="https://api.deepseek.com" value="https://api.deepseek.com">
         </div>
         <button class="btn btn-primary" onclick="saveAIConfig()">💾 保存配置</button>
         <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="testAIConnection()">测试连接</button>
@@ -839,7 +846,7 @@ async function api(method, path, body) {
 // ==================== DASHBOARD ====================
 async function loadDashboard() {
   try {
-    const data = await api('GET', '/dashboard');
+    const data = await api('GET', '/assets/overview');
     document.getElementById('dash-total').textContent = fmtMoney(data.total_value);
     document.getElementById('dash-total-sub').textContent = `上次更新: ${fmtDate(data.last_updated)}`;
     document.getElementById('dash-profit').textContent = fmtMoney(data.total_profit);
@@ -890,7 +897,7 @@ async function loadDashboard() {
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.9rem;">
           <span><span class="tag ${d.decision_type==='买入'||d.decision_type==='加仓'?'tag-profit':d.decision_type==='卖出'||d.decision_type==='减仓'?'tag-loss':''}">${d.decision_type}</span>
           ${d.asset_name||''}</span>
-          <span class="text-muted text-sm">${fmtDate(d.decision_date)}</span>
+          <span class="text-muted text-sm">${fmtDate(d.decision_time)}</span>
         </div>`).join('');
     } else {
       decEl.innerHTML = '<div class="text-muted text-sm">暂无决策记录</div>';
@@ -911,17 +918,17 @@ async function loadAssets() {
       return;
     }
     tbody.innerHTML = assets.map(a => {
-      const profit = a.profit ?? ((a.current_value||0) - (a.cost||0));
-      const profitRate = a.profit_rate ?? (a.cost > 0 ? ((profit / a.cost) * 100) : 0);
+      const profit = a.current_profit ?? ((a.current_value||0) - (a.cost_basis||0));
+      const profitRate = a.profit_rate ?? (a.cost_basis > 0 ? ((profit / a.cost_basis) * 100) : 0);
       return `<tr>
         <td>
           <button class="btn btn-outline btn-sm" style="padding:4px 8px;margin-right:8px;" onclick="openAssetDetail(${a.id})">档案</button>
-          <strong>${a.name}</strong>
-          <div class="text-muted text-sm">${a.reason ? a.reason.slice(0,28) : '暂无持有原因'}</div>
+          <strong>${a.asset_name}</strong>
+          <div class="text-muted text-sm">${a.holding_reason ? a.holding_reason.slice(0,28) : '暂无持有原因'}</div>
         </td>
         <td>${assetTypeTag(a.asset_type)}</td>
         <td>${fmtMoney(a.current_value)}</td>
-        <td>${a.cost ? fmtMoney(a.cost) : '<span class="text-muted">--</span>'}</td>
+        <td>${a.cost_basis ? fmtMoney(a.cost_basis) : '<span class="text-muted">--</span>'}</td>
         <td class="${profit>=0?'tag-profit':'tag-loss'}">${profit>=0?'+':''}${fmtMoney(profit)}</td>
         <td class="${profitRate>=0?'tag-profit':'tag-loss'}">${fmtPct(profitRate)}</td>
         <td>
@@ -944,13 +951,13 @@ function openAssetModal(data) {
   document.getElementById('asset-edit-id').value = data?.id || '';
   document.getElementById('asset-modal-title').textContent = data ? '编辑资产档案' : '新增资产档案';
   document.getElementById('asset-value-label').textContent = data ? '当前市值 (元) *' : '资产变更 *';
-  document.getElementById('asset-name').value = data?.name || '';
+  document.getElementById('asset-name').value = data?.asset_name || '';
   document.getElementById('asset-type').value = data?.asset_type || '基金';
   document.getElementById('asset-value').value = data?.current_value || '';
   document.getElementById('asset-date').value = todayStr();
-  document.getElementById('asset-profit').value = data?.profit || '';
-  document.getElementById('asset-strategy').value = data?.strategy || '长期核心';
-  document.getElementById('asset-reason').value = data?.reason || '';
+  document.getElementById('asset-profit').value = data?.current_profit || '';
+  document.getElementById('asset-strategy').value = data?.strategy_tags || '长期核心';
+  document.getElementById('asset-reason').value = data?.holding_reason || '';
   openModal('asset-modal');
 }
 
@@ -965,15 +972,15 @@ async function saveAsset() {
   const rawAssetValue = document.getElementById('asset-value').value;
   const change = parseAssetChange(rawAssetValue);
   const data = {
-    name: document.getElementById('asset-name').value.trim(),
+    asset_name: document.getElementById('asset-name').value.trim(),
     asset_type: document.getElementById('asset-type').value,
     current_value: 0,
-    cost: null,
-    profit,
-    strategy: document.getElementById('asset-strategy').value,
-    reason: document.getElementById('asset-reason').value.trim()
+    cost_basis: null,
+    current_profit: profit,
+    strategy_tags: document.getElementById('asset-strategy').value,
+    holding_reason: document.getElementById('asset-reason').value.trim()
   };
-  if (!data.name) { showToast('请输入资产名称', 'error'); return; }
+  if (!data.asset_name) { showToast('请输入资产名称', 'error'); return; }
 
   if (id) {
     const currentValue = numOrNull(rawAssetValue);
@@ -984,9 +991,9 @@ async function saveAsset() {
     data.initial_change_type = change.type;
     data.initial_change_amount = change.amount;
     data.initial_change_date = document.getElementById('asset-date').value || todayStr();
-    data.cost = change.type === '买入' ? change.amount : 0;
+    data.cost_basis = change.type === '买入' ? change.amount : 0;
     data.current_value = change.type === '买入' ? change.amount + (profit || 0) : 0;
-    data.profit = profit ?? (data.current_value - (data.cost || 0));
+    data.current_profit = profit ?? (data.current_value - (data.cost_basis || 0));
   }
 
   try {
@@ -1017,14 +1024,14 @@ async function openAssetDetail(id) {
     currentAssetDetailId = id;
     const a = data.asset;
     document.getElementById('asset-detail-id').value = id;
-    document.getElementById('asset-detail-title').textContent = a.name;
+    document.getElementById('asset-detail-title').textContent = a.asset_name;
     document.getElementById('asset-detail-meta').innerHTML =
-      `${assetTypeTag(a.asset_type)} <span class="tag" style="background:#f1f5f9;color:#475569;margin-left:6px;">${a.strategy || '--'}</span>
+      `${assetTypeTag(a.asset_type)} <span class="tag" style="background:#f1f5f9;color:#475569;margin-left:6px;">${a.strategy_tags || '--'}</span>
        <span style="margin-left:8px;">${a.status || '持有中'}</span>
        <span style="margin-left:8px;">更新于 ${fmtDate(a.updated_at)}</span>`;
     document.getElementById('detail-value').textContent = fmtMoney(a.current_value);
-    document.getElementById('detail-cost').textContent = a.cost ? fmtMoney(a.cost) : '--';
-    const profit = a.profit ?? ((a.current_value || 0) - (a.cost || 0));
+    document.getElementById('detail-cost').textContent = a.cost_basis ? fmtMoney(a.cost_basis) : '--';
+    const profit = a.current_profit ?? ((a.current_value || 0) - (a.cost_basis || 0));
     document.getElementById('detail-profit').textContent = `${profit >= 0 ? '+' : ''}${fmtMoney(profit)}`;
     document.getElementById('detail-profit').className = `card-value ${profit >= 0 ? 'tag-profit' : 'tag-loss'}`;
     document.getElementById('detail-rate').textContent = fmtPct(a.profit_rate);
@@ -1069,13 +1076,13 @@ async function openTransactionModal(assetId) {
     }
   }
   document.getElementById('txn-asset-id').value = assetId;
-  document.getElementById('transaction-modal-title').textContent = `记录变动：${asset.name}`;
+  document.getElementById('transaction-modal-title').textContent = `记录变动：${asset.asset_name}`;
   document.getElementById('txn-type').value = '估值更新';
   document.getElementById('txn-date').value = todayStr();
   document.getElementById('txn-amount').value = '';
   document.getElementById('txn-value-after').value = asset.current_value ?? '';
-  document.getElementById('txn-cost-after').value = asset.cost ?? '';
-  document.getElementById('txn-profit-after').value = asset.profit ?? '';
+  document.getElementById('txn-cost-after').value = asset.cost_basis ?? '';
+  document.getElementById('txn-profit-after').value = asset.current_profit ?? '';
   document.getElementById('txn-note').value = '';
   openModal('transaction-modal');
 }
@@ -1212,11 +1219,11 @@ async function loadDecisions() {
       const typeClass = d.decision_type==='买入'||d.decision_type==='加仓'?'tag-profit'
         : d.decision_type==='卖出'||d.decision_type==='减仓'?'tag-loss':'';
       return `<tr>
-        <td class="text-sm">${fmtDate(d.decision_date)}</td>
+        <td class="text-sm">${fmtDate(d.decision_time)}</td>
         <td><span class="tag ${typeClass}">${d.decision_type}</span></td>
         <td>${d.asset_name || '--'}</td>
         <td>${d.amount ? fmtMoney(d.amount) : '--'}</td>
-        <td class="text-sm text-muted">${(d.reason||'--').slice(0,30)}</td>
+        <td class="text-sm text-muted">${(d.decision_reason||'--').slice(0,30)}</td>
         <td class="text-sm">${d.related_advice_id ? '✓ 已关联' : '--'}</td>
         <td>${d.reviewed ? '<span class="tag tag-risk-low">已复盘</span>' : '<span class="tag" style="background:#fef3c7;color:#92400e;">待复盘</span>'}</td>
       </tr>`;
@@ -1233,7 +1240,7 @@ async function openDecisionModal() {
     const assetList = await api('GET', '/assets') || [];
     const sel = document.getElementById('dec-asset');
     sel.innerHTML = '<option value="">-- 请选择 --</option>' +
-      assetList.map(a => `<option value="${a.id}">${a.name} (${a.asset_type})</option>`).join('');
+      assetList.map(a => `<option value="${a.id}">${a.asset_name} (${a.asset_type})</option>`).join('');
   } catch(e) { /* ignore */ }
   openModal('decision-modal');
 }
@@ -1243,8 +1250,8 @@ async function saveDecision() {
     decision_type: document.getElementById('dec-type').value,
     asset_id: document.getElementById('dec-asset').value || null,
     amount: parseFloat(document.getElementById('dec-amount').value) || null,
-    decision_date: document.getElementById('dec-date').value || todayStr(),
-    reason: document.getElementById('dec-reason').value.trim()
+    decision_time: document.getElementById('dec-date').value || todayStr(),
+    decision_reason: document.getElementById('dec-reason').value.trim()
   };
   try {
     await api('POST', '/decisions', data);
@@ -1272,7 +1279,7 @@ async function loadReviews() {
           <div>
             <span class="tag ${d.decision_type==='买入'||d.decision_type==='加仓'?'tag-profit':'tag-loss'}">${d.decision_type}</span>
             <strong>${d.asset_name||'--'}</strong>
-            <span class="text-sm text-muted">${fmtDate(d.decision_date)}</span>
+            <span class="text-sm text-muted">${fmtDate(d.decision_time)}</span>
           </div>
           <button class="btn btn-primary btn-sm" onclick="openReviewModal(${d.id})">复盘</button>
         </div>`).join('');
@@ -1340,24 +1347,25 @@ async function loadMemories() {
 async function loadSettings() {
   try {
     const s = await api('GET', '/settings') || {};
-    document.getElementById('set-risk').value = s.risk_profile || '稳健';
+    document.getElementById('set-risk').value = s.risk_preference || '稳健';
     document.getElementById('set-goal').value = s.investment_goal || '稳健增长';
-    document.getElementById('set-term').value = s.investment_term || '中期 (1-3年)';
-    document.getElementById('set-exp').value = s.experience || '有一定经验';
+    document.getElementById('set-term').value = s.investment_horizon || '中期 (1-3年)';
+    document.getElementById('set-exp').value = s.experience_level || '有一定经验';
     document.getElementById('set-provider').value = s.ai_provider || 'deepseek';
     document.getElementById('set-apikey').value = s.api_key || '';
-    document.getElementById('set-model').value = s.model || 'deepseek-chat';
-    document.getElementById('set-baseurl').value = s.base_url || 'https://api.deepseek.com/v1';
+    document.getElementById('set-model').value = s.model || 'deepseek-v4-pro';
+    document.getElementById('set-reasoning-effort').value = s.reasoning_effort || 'high';
+    document.getElementById('set-baseurl').value = s.base_url || 'https://api.deepseek.com';
   } catch(e) { /* use defaults */ }
 }
 
 async function saveProfile() {
   try {
-    await api('PUT', '/settings/profile', {
-      risk_profile: document.getElementById('set-risk').value,
+    await api('PUT', '/user/profile', {
+      risk_preference: document.getElementById('set-risk').value,
       investment_goal: document.getElementById('set-goal').value,
-      investment_term: document.getElementById('set-term').value,
-      experience: document.getElementById('set-exp').value
+      investment_horizon: document.getElementById('set-term').value,
+      experience_level: document.getElementById('set-exp').value
     });
     const el = document.getElementById('profile-saved');
     el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000);
@@ -1371,7 +1379,8 @@ async function saveAIConfig() {
       ai_provider: document.getElementById('set-provider').value,
       api_key: document.getElementById('set-apikey').value,
       model: document.getElementById('set-model').value,
-      base_url: document.getElementById('set-baseurl').value
+      base_url: document.getElementById('set-baseurl').value,
+      reasoning_effort: document.getElementById('set-reasoning-effort').value
     });
     const el = document.getElementById('ai-config-saved');
     el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000);
@@ -1386,7 +1395,8 @@ async function testAIConnection() {
     const result = await api('POST', '/ai/test', {
       api_key: document.getElementById('set-apikey').value,
       model: document.getElementById('set-model').value,
-      base_url: document.getElementById('set-baseurl').value
+      base_url: document.getElementById('set-baseurl').value,
+      reasoning_effort: document.getElementById('set-reasoning-effort').value
     });
     el.innerHTML = `<span style="color:var(--success);">✓ 连接成功: ${result.message||''}</span>`;
   } catch(e) {
