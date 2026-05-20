@@ -179,6 +179,29 @@ tr:hover td { background: var(--surface2); }
 .form-inline { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+.ai-config-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.35fr) minmax(140px, 0.7fr);
+  gap: 14px 16px;
+  align-items: end;
+}
+.ai-config-grid .form-group { margin-bottom: 0; }
+.ai-config-grid .wide-2 { grid-column: span 2; }
+.ai-config-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+@media (max-width: 900px) {
+  .ai-config-grid { grid-template-columns: 1fr 1fr; }
+  .ai-config-grid .wide-2 { grid-column: span 2; }
+}
+@media (max-width: 600px) {
+  .ai-config-grid { grid-template-columns: 1fr; }
+  .ai-config-grid .wide-2 { grid-column: auto; }
+}
 
 /* ===== Modal ===== */
 .modal-overlay {
@@ -467,37 +490,41 @@ tr:hover td { background: var(--surface2); }
       <div class="card mb-3">
         <div class="card-title">AI 模型配置</div>
         <p class="text-sm text-muted mb-2">配置外部 AI API，用于生成投资分析和建议。数据仅用于本次分析，遵循最小必要传输原则。</p>
-        <div class="form-group">
-          <label>API Provider</label>
-          <select id="set-provider">
-            <option value="deepseek" selected>DeepSeek</option>
-            <option value="openai">OpenAI</option>
-            <option value="claude">Claude (Anthropic)</option>
-            <option value="custom">自定义 (兼容 OpenAI)</option>
-          </select>
+        <div class="ai-config-grid">
+          <div class="form-group">
+            <label>API Provider</label>
+            <select id="set-provider">
+              <option value="deepseek" selected>DeepSeek</option>
+              <option value="openai">OpenAI</option>
+              <option value="claude">Claude (Anthropic)</option>
+              <option value="custom">自定义 (兼容 OpenAI)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>模型名称</label>
+            <input type="text" id="set-model" placeholder="deepseek-v4-pro / gpt-4o-mini / ..." value="deepseek-v4-pro">
+          </div>
+          <div class="form-group">
+            <label>思考强度</label>
+            <select id="set-reasoning-effort">
+              <option value="high" selected>high</option>
+              <option value="max">max</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>API Key</label>
+            <input type="password" id="set-apikey" placeholder="sk-..." value="">
+          </div>
+          <div class="form-group wide-2">
+            <label>API 基础地址 (自定义时使用)</label>
+            <input type="text" id="set-baseurl" placeholder="https://api.deepseek.com" value="https://api.deepseek.com">
+          </div>
         </div>
-        <div class="form-group">
-          <label>API Key</label>
-          <input type="password" id="set-apikey" placeholder="sk-..." value="">
+        <div class="ai-config-actions">
+          <button class="btn btn-primary" onclick="saveAIConfig()">💾 保存配置</button>
+          <button class="btn btn-outline btn-sm" onclick="testAIConnection()">测试连接</button>
+          <span id="ai-config-saved" class="text-sm" style="color:var(--success);display:none;">✓ 已保存</span>
         </div>
-        <div class="form-group">
-          <label>模型名称</label>
-          <input type="text" id="set-model" placeholder="deepseek-v4-pro / gpt-4o-mini / ..." value="deepseek-v4-pro">
-        </div>
-        <div class="form-group">
-          <label>思考强度</label>
-          <select id="set-reasoning-effort">
-            <option value="high" selected>high</option>
-            <option value="max">max</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>API 基础地址 (自定义时使用)</label>
-          <input type="text" id="set-baseurl" placeholder="https://api.deepseek.com" value="https://api.deepseek.com">
-        </div>
-        <button class="btn btn-primary" onclick="saveAIConfig()">💾 保存配置</button>
-        <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="testAIConnection()">测试连接</button>
-        <span id="ai-config-saved" class="text-sm" style="color:var(--success);margin-left:12px;display:none;">✓ 已保存</span>
         <div id="ai-test-result" class="mt-2 text-sm"></div>
       </div>
 
@@ -538,7 +565,7 @@ tr:hover td { background: var(--surface2); }
     <div class="form-row">
       <div class="form-group">
         <label id="asset-value-label">资产变更 *</label>
-        <input type="text" id="asset-value" placeholder="例如：100000 / +100000 / -5000">
+        <input type="text" id="asset-value" placeholder="例如：1000 / +1000 / -500">
       </div>
       <div class="form-group">
         <label>日期</label>
