@@ -109,11 +109,12 @@ body {
 .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.asset-card-grid { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 16px; }
 @media (max-width: 1000px) {
-  .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .grid-4, .grid-3, .asset-card-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 680px) {
-  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .grid-4, .grid-3, .grid-2, .asset-card-grid { grid-template-columns: 1fr; }
   .sidebar { width: 56px; }
   .sidebar-logo span:not(.icon) { display: none; }
   .nav-item span:not(.icon) { display: none; }
@@ -164,6 +165,35 @@ tr:hover td { background: var(--surface2); }
 .btn-danger:hover { background: var(--danger-light); }
 .btn-sm { padding: 5px 12px; font-size: 0.82rem; }
 .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.asset-toolbar { display:flex; align-items:center; justify-content:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.view-toggle { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface2); border-radius: var(--radius-sm); }
+.view-toggle .btn { padding: 6px 12px; background: transparent; color: var(--text-secondary); }
+.view-toggle .btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
+
+/* ===== Asset cards ===== */
+.asset-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 260px;
+}
+.asset-card-header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.asset-card-title { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+.asset-card-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.asset-card-profit { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; }
+.asset-card-profit strong { font-size: 1.5rem; line-height: 1; }
+.asset-card-profit span { color: var(--text-muted); font-size: 0.84rem; }
+.asset-compare { display: grid; gap: 8px; }
+.asset-compare-row { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--text-secondary); }
+.asset-compare-track { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
+.asset-compare-fill { height: 100%; border-radius: inherit; background: var(--primary); min-width: 2px; }
+.asset-profit-strip { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
+.asset-profit-strip span { display: block; height: 100%; border-radius: inherit; }
+.asset-card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
 
 /* ===== Forms ===== */
 .form-group { margin-bottom: 16px; }
@@ -176,9 +206,34 @@ tr:hover td { background: var(--surface2); }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
   outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light);
 }
+.form-group input[readonly] {
+  background: var(--surface2);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
 .form-inline { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(130px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.profile-grid .form-group { margin-bottom: 0; }
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+@media (max-width: 1100px) {
+  .profile-grid { grid-template-columns: repeat(3, minmax(140px, 1fr)); }
+}
+@media (max-width: 700px) {
+  .profile-grid { grid-template-columns: 1fr; }
+}
 .ai-config-grid {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.35fr) minmax(140px, 0.7fr);
@@ -307,7 +362,6 @@ tr:hover td { background: var(--surface2); }
     <div class="nav-item" data-page="assets"><span class="icon">💼</span><span>资产管理</span></div>
     <div class="nav-item" data-page="ai-analysis"><span class="icon">🤖</span><span>AI 分析</span></div>
     <div class="nav-item" data-page="market"><span class="icon">📰</span><span>市场信息</span></div>
-    <div class="nav-item" data-page="decisions"><span class="icon">📝</span><span>决策记录</span></div>
     <div class="nav-item" data-page="review"><span class="icon">🔄</span><span>复盘</span></div>
     <div class="nav-item" data-page="memory"><span class="icon">🧠</span><span>长期记忆</span></div>
     <div class="nav-item" data-page="settings"><span class="icon">⚙️</span><span>设置</span></div>
@@ -354,22 +408,25 @@ tr:hover td { background: var(--surface2); }
 
       <!-- Recent decisions -->
       <div class="card">
-        <div class="card-title">最近决策</div>
-        <div id="dash-recent-decisions"><div class="text-muted text-sm">暂无决策记录</div></div>
+        <div class="card-title">最近投资行动</div>
+        <div id="dash-recent-decisions"><div class="text-muted text-sm">暂无投资行动记录</div></div>
       </div>
     </div>
 
     <!-- ==================== ASSETS ==================== -->
     <div class="page" id="page-assets">
-      <div class="flex" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div class="text-sm text-muted">每个资产建立独立档案，买入、卖出、加仓、减仓和估值更新都记录在档案内</div>
+      <div class="asset-toolbar">
         <button class="btn btn-primary" onclick="openAssetModal()">+ 新增资产档案</button>
+        <div class="view-toggle" aria-label="资产视图切换">
+          <button class="btn btn-sm active" id="asset-view-table-btn" onclick="setAssetView('table')">表格</button>
+          <button class="btn btn-sm" id="asset-view-card-btn" onclick="setAssetView('card')">卡片</button>
+        </div>
       </div>
-      <div class="card">
+      <div class="card" id="asset-table-view">
         <div class="table-wrap">
           <table>
             <thead><tr>
-              <th>资产档案</th><th>类型</th><th>当前市值</th><th>成本</th><th>收益</th><th>收益率</th><th>状态 / 变动</th><th>操作</th>
+              <th>资产档案</th><th>类型</th><th>当前市值</th><th>总投资</th><th>收益</th><th>收益率</th><th>状态 / 变动</th><th>操作</th>
             </tr></thead>
             <tbody id="asset-table-body">
               <tr><td colspan="8" class="text-center text-muted">暂无资产档案，点击「新增资产档案」添加</td></tr>
@@ -377,6 +434,7 @@ tr:hover td { background: var(--surface2); }
           </table>
         </div>
       </div>
+      <div class="asset-card-grid" id="asset-card-view" style="display:none;"></div>
     </div>
 
     <!-- ==================== AI ANALYSIS ==================== -->
@@ -416,26 +474,6 @@ tr:hover td { background: var(--surface2); }
       </div>
     </div>
 
-    <!-- ==================== DECISIONS ==================== -->
-    <div class="page" id="page-decisions">
-      <div class="flex" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div class="text-sm text-muted">记录每一次投资决策，让 AI 帮你追踪和复盘</div>
-        <button class="btn btn-primary" onclick="openDecisionModal()">+ 记录决策</button>
-      </div>
-      <div class="card">
-        <div class="table-wrap">
-          <table>
-            <thead><tr>
-              <th>日期</th><th>类型</th><th>资产</th><th>金额</th><th>原因</th><th>关联建议</th><th>状态</th>
-            </tr></thead>
-            <tbody id="decision-table-body">
-              <tr><td colspan="7" class="text-center text-muted">暂无决策记录</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
     <!-- ==================== REVIEW ==================== -->
     <div class="page" id="page-review">
       <div class="card mb-3">
@@ -463,7 +501,7 @@ tr:hover td { background: var(--surface2); }
     <div class="page" id="page-settings">
       <div class="card mb-3">
         <div class="card-title">用户画像</div>
-        <div class="form-row">
+        <div class="profile-grid">
           <div class="form-group">
             <label>风险偏好</label>
             <select id="set-risk"><option value="保守">保守</option><option value="稳健" selected>稳健</option><option value="平衡">平衡</option><option value="积极">积极</option><option value="激进">激进</option></select>
@@ -472,8 +510,6 @@ tr:hover td { background: var(--surface2); }
             <label>投资目标</label>
             <select id="set-goal"><option value="资产保值">资产保值</option><option value="稳健增长" selected>稳健增长</option><option value="积极增长">积极增长</option><option value="最大化收益">最大化收益</option></select>
           </div>
-        </div>
-        <div class="form-row">
           <div class="form-group">
             <label>投资期限</label>
             <select id="set-term"><option value="短期 (1年以内)">短期 (1年以内)</option><option value="中期 (1-3年)" selected>中期 (1-3年)</option><option value="长期 (3年以上)">长期 (3年以上)</option></select>
@@ -482,9 +518,15 @@ tr:hover td { background: var(--surface2); }
             <label>投资经验</label>
             <select id="set-exp"><option value="新手">新手</option><option value="有一定经验" selected>有一定经验</option><option value="经验丰富">经验丰富</option></select>
           </div>
+          <div class="form-group">
+            <label>既定满仓上限（元）</label>
+            <input type="number" id="set-full-position-limit" placeholder="可选" min="0" step="0.01">
+          </div>
         </div>
-        <button class="btn btn-primary" onclick="saveProfile()">💾 保存画像</button>
-        <span id="profile-saved" class="text-sm" style="color:var(--success);margin-left:12px;display:none;">✓ 已保存</span>
+        <div class="profile-actions">
+          <button class="btn btn-primary" onclick="saveProfile()">💾 保存画像</button>
+          <span id="profile-saved" class="text-sm" style="color:var(--success);display:none;">✓ 已保存</span>
+        </div>
       </div>
 
       <div class="card mb-3">
@@ -613,13 +655,13 @@ tr:hover td { background: var(--surface2); }
 
     <div class="grid-4 mb-3" id="asset-detail-stats">
       <div class="card" style="padding:14px;margin-bottom:0;"><div class="card-title">当前市值</div><div class="card-value" id="detail-value" style="font-size:1.2rem;">--</div></div>
-      <div class="card" style="padding:14px;margin-bottom:0;"><div class="card-title">持仓成本</div><div class="card-value" id="detail-cost" style="font-size:1.2rem;">--</div></div>
+      <div class="card" style="padding:14px;margin-bottom:0;"><div class="card-title">总投资</div><div class="card-value" id="detail-cost" style="font-size:1.2rem;">--</div></div>
       <div class="card" style="padding:14px;margin-bottom:0;"><div class="card-title">当前收益</div><div class="card-value" id="detail-profit" style="font-size:1.2rem;">--</div></div>
       <div class="card" style="padding:14px;margin-bottom:0;"><div class="card-title">收益率</div><div class="card-value" id="detail-rate" style="font-size:1.2rem;">--</div></div>
     </div>
 
     <div class="warning-banner">
-      <span>💼</span> 这是该资产的长期档案。资产变动记录用于追溯持仓变化，决策记录仍在「决策记录」中独立保存。
+      <span>💼</span> 这是该资产的长期档案。加仓 / 买入、减仓 / 卖出会自动沉淀为可复盘的投资行动。
     </div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;">
@@ -629,7 +671,7 @@ tr:hover td { background: var(--surface2); }
     <div class="table-wrap">
       <table>
         <thead><tr>
-          <th>日期</th><th>类型</th><th>金额</th><th>市值变化</th><th>成本变化</th><th>备注</th>
+          <th>日期</th><th>类型</th><th>金额</th><th>市值变化</th><th>总投资变化</th><th>备注</th>
         </tr></thead>
         <tbody id="asset-transaction-body">
           <tr><td colspan="6" class="text-center text-muted">暂无变动记录</td></tr>
@@ -648,13 +690,9 @@ tr:hover td { background: var(--surface2); }
       <div class="form-group">
         <label>变动类型 *</label>
         <select id="txn-type">
-          <option value="买入">买入</option>
-          <option value="卖出">卖出</option>
-          <option value="加仓">加仓</option>
-          <option value="减仓">减仓</option>
-          <option value="估值更新" selected>估值更新</option>
+          <option value="加仓 / 买入" selected>加仓 / 买入</option>
+          <option value="减仓 / 卖出">减仓 / 卖出</option>
           <option value="收益更新">收益更新</option>
-          <option value="分红">分红 / 派息</option>
         </select>
       </div>
       <div class="form-group">
@@ -664,25 +702,25 @@ tr:hover td { background: var(--surface2); }
     </div>
     <div class="form-group">
       <label>变动金额 (元)</label>
-      <input type="number" id="txn-amount" placeholder="例如：加仓 5000，减仓 3000" step="0.01">
+      <input type="number" id="txn-amount" placeholder="加仓 / 减仓时填写，例如：5000" step="0.01">
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>变动后当前市值 (元) *</label>
+        <label>当前市值 (元) *</label>
         <input type="number" id="txn-value-after" step="0.01">
       </div>
       <div class="form-group">
-        <label>变动后成本 (元)</label>
-        <input type="number" id="txn-cost-after" step="0.01">
+        <label>总投资 (元)</label>
+        <input type="number" id="txn-cost-after" step="0.01" readonly>
       </div>
     </div>
     <div class="form-group">
-      <label>变动后收益 (元)</label>
-      <input type="number" id="txn-profit-after" step="0.01" placeholder="留空时按市值 - 成本计算">
+      <label>当前收益 (元)</label>
+      <input type="number" id="txn-profit-after" step="0.01" placeholder="留空时按当前市值 - 总投资计算">
     </div>
     <div class="form-group">
       <label>备注</label>
-      <textarea id="txn-note" rows="3" placeholder="例如：本次加仓来自定投；或手动更新基金净值后的估值"></textarea>
+      <textarea id="txn-note" rows="3" placeholder="例如：本次加仓来自定投；或手动更新当前收益"></textarea>
     </div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('transaction-modal')">取消</button>
@@ -691,56 +729,14 @@ tr:hover td { background: var(--surface2); }
   </div>
 </div>
 
-<!-- Decision Modal -->
-<div class="modal-overlay" id="decision-modal">
-  <div class="modal">
-    <h3>记录投资决策</h3>
-    <div class="form-row">
-      <div class="form-group">
-        <label>决策类型 *</label>
-        <select id="dec-type">
-          <option value="买入">买入</option>
-          <option value="卖出">卖出</option>
-          <option value="加仓">加仓</option>
-          <option value="减仓">减仓</option>
-          <option value="持有">持有</option>
-          <option value="不行动">不行动</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>关联资产</label>
-        <select id="dec-asset"><option value="">-- 请选择 --</option></select>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>金额 (元)</label>
-        <input type="number" id="dec-amount" placeholder="0" step="0.01">
-      </div>
-      <div class="form-group">
-        <label>日期</label>
-        <input type="date" id="dec-date">
-      </div>
-    </div>
-    <div class="form-group">
-      <label>决策原因</label>
-      <textarea id="dec-reason" rows="3" placeholder="为什么做出这个决策？"></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal('decision-modal')">取消</button>
-      <button class="btn btn-primary" onclick="saveDecision()">保存决策</button>
-    </div>
-  </div>
-</div>
-
 <!-- Review Modal -->
 <div class="modal-overlay" id="review-modal">
   <div class="modal">
-    <h3>复盘决策</h3>
+    <h3>复盘投资行动</h3>
     <input type="hidden" id="review-decision-id">
     <div class="form-group">
       <label>复盘结论</label>
-      <textarea id="review-conclusion" rows="3" placeholder="这个决策的结果如何？是否符合预期？"></textarea>
+      <textarea id="review-conclusion" rows="3" placeholder="这个投资行动的结果如何？是否符合预期？"></textarea>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -774,13 +770,14 @@ tr:hover td { background: var(--surface2); }
 // ===== State =====
 const API_BASE = '/api';
 let assets = [];
-let decisions = [];
 let reviews = [];
 let aiHistory = [];
 let marketHistory = [];
 let memories = [];
 let allocationChart = null;
 let currentAssetDetailId = null;
+let currentTransactionAsset = null;
+let assetViewMode = localStorage.getItem('assetViewMode') || 'table';
 
 // ===== Navigation =====
 function navigate(page) {
@@ -789,13 +786,12 @@ function navigate(page) {
   document.getElementById(`page-${page}`).classList.add('active');
   document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
   const titles = { dashboard:'📊 仪表盘', assets:'💼 资产管理', 'ai-analysis':'🤖 AI 分析',
-    market:'📰 市场信息', decisions:'📝 决策记录', review:'🔄 复盘', memory:'🧠 长期记忆', settings:'⚙️ 设置' };
+    market:'📰 市场信息', review:'🔄 复盘', memory:'🧠 长期记忆', settings:'⚙️ 设置' };
   document.getElementById('page-title').textContent = titles[page] || page;
   // Refresh data on navigation
   if (page === 'dashboard') loadDashboard();
   else if (page === 'assets') loadAssets();
   else if (page === 'ai-analysis') loadAIHistory();
-  else if (page === 'decisions') loadDecisions();
   else if (page === 'review') loadReviews();
   else if (page === 'memory') loadMemories();
   else if (page === 'market') loadMarketHistory();
@@ -841,7 +837,7 @@ function parseAssetChange(raw) {
   return {
     signedAmount: n,
     amount: Math.abs(n),
-    type: n < 0 ? '卖出' : '买入'
+    type: n < 0 ? '减仓 / 卖出' : '加仓 / 买入'
   };
 }
 function assetTypeTag(type) {
@@ -851,6 +847,93 @@ function assetTypeTag(type) {
 function riskTag(level) {
   const map = { '低':'tag-risk-low', '中低':'tag-risk-low', '中':'tag-risk-mid', '中高':'tag-risk-mid', '高':'tag-risk-high' };
   return `<span class="tag ${map[level]||'tag-risk-mid'}">${level}</span>`;
+}
+function isIncreaseType(type) { return ['买入', '加仓', '加仓 / 买入'].includes(type); }
+function isDecreaseType(type) { return ['卖出', '减仓', '减仓 / 卖出'].includes(type); }
+function transactionTypeClass(type) {
+  if (isIncreaseType(type)) return 'tag-profit';
+  if (isDecreaseType(type)) return 'tag-loss';
+  return '';
+}
+function setAssetView(view) {
+  assetViewMode = view === 'card' ? 'card' : 'table';
+  localStorage.setItem('assetViewMode', assetViewMode);
+  const tableView = document.getElementById('asset-table-view');
+  const cardView = document.getElementById('asset-card-view');
+  const tableBtn = document.getElementById('asset-view-table-btn');
+  const cardBtn = document.getElementById('asset-view-card-btn');
+  if (!tableView || !cardView) return;
+  tableView.style.display = assetViewMode === 'table' ? 'block' : 'none';
+  cardView.style.display = assetViewMode === 'card' ? 'grid' : 'none';
+  tableBtn?.classList.toggle('active', assetViewMode === 'table');
+  cardBtn?.classList.toggle('active', assetViewMode === 'card');
+}
+function renderAssetCards() {
+  const el = document.getElementById('asset-card-view');
+  if (!el) return;
+  if (assets.length === 0) {
+    el.innerHTML = '<div class="card empty-state" style="grid-column:1/-1;"><div class="icon">💼</div><p>暂无资产档案，点击「新增资产档案」添加</p></div>';
+    return;
+  }
+  el.innerHTML = assets.map(a => {
+    const currentValue = a.current_value || 0;
+    const cost = a.cost_basis || 0;
+    const profit = a.current_profit ?? (currentValue - cost);
+    const profitRate = a.profit_rate ?? (cost > 0 ? (profit / cost) * 100 : 0);
+    const maxValue = Math.max(currentValue, cost, 1);
+    const valueWidth = Math.max(2, Math.min(100, (currentValue / maxValue) * 100));
+    const costWidth = Math.max(2, Math.min(100, (cost / maxValue) * 100));
+    const profitWidth = profit === 0 ? 4 : Math.max(8, Math.min(100, Math.abs(profitRate || 0)));
+    const profitColor = profit >= 0 ? 'var(--success)' : 'var(--danger)';
+    return `
+      <div class="asset-card">
+        <div class="asset-card-header">
+          <div>
+            <div class="asset-card-title">${a.asset_name}</div>
+            <div class="asset-card-meta">
+              ${assetTypeTag(a.asset_type)}
+              <span class="tag" style="background:#f1f5f9;color:#475569;">${a.strategy_tags || '未标记'}</span>
+            </div>
+          </div>
+          <span class="tag" style="background:#f1f5f9;color:#475569;">${a.status || '持有中'}</span>
+        </div>
+
+        <div class="asset-card-profit">
+          <div>
+            <span>当前收益</span>
+            <strong class="${profit >= 0 ? 'tag-profit' : 'tag-loss'}">${profit >= 0 ? '+' : ''}${fmtMoney(profit)}</strong>
+          </div>
+          <div style="text-align:right;">
+            <span>收益率</span>
+            <strong class="${profitRate >= 0 ? 'tag-profit' : 'tag-loss'}" style="font-size:1.05rem;">${cost > 0 ? fmtPct(profitRate) : '--'}</strong>
+          </div>
+        </div>
+
+        <div class="asset-profit-strip" title="收益强度">
+          <span style="width:${profitWidth}%;background:${profitColor};"></span>
+        </div>
+
+        <div class="asset-compare">
+          <div class="asset-compare-row">
+            <span>市值</span>
+            <div class="asset-compare-track"><div class="asset-compare-fill" style="width:${valueWidth}%;background:var(--primary);"></div></div>
+            <strong>${fmtMoney(currentValue)}</strong>
+          </div>
+          <div class="asset-compare-row">
+            <span>总投资</span>
+            <div class="asset-compare-track"><div class="asset-compare-fill" style="width:${costWidth}%;background:var(--text-muted);"></div></div>
+            <strong>${cost > 0 ? fmtMoney(cost) : '--'}</strong>
+          </div>
+        </div>
+
+        <div class="text-sm text-muted">${a.holding_reason ? a.holding_reason.slice(0, 44) : '暂无持有原因'}${a.holding_reason && a.holding_reason.length > 44 ? '...' : ''}</div>
+        <div class="asset-card-actions">
+          <button class="btn btn-outline btn-sm" onclick="openAssetDetail(${a.id})">查看档案</button>
+          <button class="btn btn-primary btn-sm" onclick="openTransactionModal(${a.id})">记录变动</button>
+          <span class="text-sm text-muted" style="align-self:center;">${a.transaction_count || 0} 条变动</span>
+        </div>
+      </div>`;
+  }).join('');
 }
 
 // ==================== API CALLS ====================
@@ -922,12 +1005,12 @@ async function loadDashboard() {
     if (data.recent_decisions && data.recent_decisions.length > 0) {
       decEl.innerHTML = data.recent_decisions.slice(0,5).map(d => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.9rem;">
-          <span><span class="tag ${d.decision_type==='买入'||d.decision_type==='加仓'?'tag-profit':d.decision_type==='卖出'||d.decision_type==='减仓'?'tag-loss':''}">${d.decision_type}</span>
+          <span><span class="tag ${transactionTypeClass(d.decision_type)}">${d.decision_type}</span>
           ${d.asset_name||''}</span>
           <span class="text-muted text-sm">${fmtDate(d.decision_time)}</span>
         </div>`).join('');
     } else {
-      decEl.innerHTML = '<div class="text-muted text-sm">暂无决策记录</div>';
+      decEl.innerHTML = '<div class="text-muted text-sm">暂无投资行动记录</div>';
     }
   } catch(e) {
     document.getElementById('dash-total').textContent = '--';
@@ -942,6 +1025,8 @@ async function loadAssets() {
     const tbody = document.getElementById('asset-table-body');
     if (assets.length === 0) {
       tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无资产档案，点击「新增资产档案」添加</td></tr>';
+      renderAssetCards();
+      setAssetView(assetViewMode);
       return;
     }
     tbody.innerHTML = assets.map(a => {
@@ -969,8 +1054,12 @@ async function loadAssets() {
         </td>
       </tr>`;
     }).join('');
+    renderAssetCards();
+    setAssetView(assetViewMode);
   } catch(e) {
     document.getElementById('asset-table-body').innerHTML = `<tr><td colspan="8" class="text-center text-muted">${e.message}</td></tr>`;
+    document.getElementById('asset-card-view').innerHTML = `<div class="card" style="grid-column:1/-1;"><p class="text-sm text-muted">${e.message}</p></div>`;
+    setAssetView(assetViewMode);
   }
 }
 
@@ -1018,8 +1107,8 @@ async function saveAsset() {
     data.initial_change_type = change.type;
     data.initial_change_amount = change.amount;
     data.initial_change_date = document.getElementById('asset-date').value || todayStr();
-    data.cost_basis = change.type === '买入' ? change.amount : 0;
-    data.current_value = change.type === '买入' ? change.amount + (profit || 0) : 0;
+    data.cost_basis = isIncreaseType(change.type) ? change.amount : 0;
+    data.current_value = isIncreaseType(change.type) ? change.amount + (profit || 0) : 0;
     data.current_profit = profit ?? (data.current_value - (data.cost_basis || 0));
   }
 
@@ -1074,7 +1163,7 @@ async function openAssetDetail(id) {
         const costDiff = (t.cost_after ?? 0) - (t.cost_before ?? 0);
         return `<tr>
           <td class="text-sm">${fmtDate(t.change_date)}</td>
-          <td><span class="tag ${t.change_type==='买入'||t.change_type==='加仓'?'tag-profit':t.change_type==='卖出'||t.change_type==='减仓'?'tag-loss':''}">${t.change_type}</span></td>
+          <td><span class="tag ${transactionTypeClass(t.change_type)}">${t.change_type}</span></td>
           <td>${t.amount ? fmtMoney(t.amount) : '--'}</td>
           <td class="${valueDiff>=0?'tag-profit':'tag-loss'}">${valueDiff>=0?'+':''}${fmtMoney(valueDiff)}<div class="text-muted text-sm">${fmtMoney(t.value_before)} → ${fmtMoney(t.value_after)}</div></td>
           <td>${t.cost_after != null ? `${costDiff>=0?'+':''}${fmtMoney(costDiff)}<div class="text-muted text-sm">${t.cost_before != null ? fmtMoney(t.cost_before) : '--'} → ${fmtMoney(t.cost_after)}</div>` : '--'}</td>
@@ -1102,20 +1191,35 @@ async function openTransactionModal(assetId) {
       return;
     }
   }
+  currentTransactionAsset = asset;
   document.getElementById('txn-asset-id').value = assetId;
   document.getElementById('transaction-modal-title').textContent = `记录变动：${asset.asset_name}`;
-  document.getElementById('txn-type').value = '估值更新';
+  document.getElementById('txn-type').value = '加仓 / 买入';
   document.getElementById('txn-date').value = todayStr();
   document.getElementById('txn-amount').value = '';
   document.getElementById('txn-value-after').value = asset.current_value ?? '';
-  document.getElementById('txn-cost-after').value = asset.cost_basis ?? '';
+  document.getElementById('txn-cost-after').value = asset.cost_basis ?? 0;
   document.getElementById('txn-profit-after').value = asset.current_profit ?? '';
   document.getElementById('txn-note').value = '';
+  updateTransactionDerivedFields();
   openModal('transaction-modal');
+}
+
+function updateTransactionDerivedFields() {
+  const costEl = document.getElementById('txn-cost-after');
+  if (!costEl || !currentTransactionAsset) return;
+  const type = document.getElementById('txn-type').value;
+  const amount = numOrNull(document.getElementById('txn-amount').value) || 0;
+  const baseCost = currentTransactionAsset.cost_basis || 0;
+  let nextCost = baseCost;
+  if (isIncreaseType(type)) nextCost = baseCost + amount;
+  else if (isDecreaseType(type)) nextCost = Math.max(0, baseCost - amount);
+  costEl.value = nextCost.toFixed(2);
 }
 
 async function saveTransaction() {
   const assetId = parseInt(document.getElementById('txn-asset-id').value, 10);
+  updateTransactionDerivedFields();
   const data = {
     change_type: document.getElementById('txn-type').value,
     amount: numOrNull(document.getElementById('txn-amount').value),
@@ -1126,7 +1230,11 @@ async function saveTransaction() {
     note: document.getElementById('txn-note').value.trim()
   };
   if (!assetId) { showToast('缺少资产档案', 'error'); return; }
-  if (data.value_after == null) { showToast('请输入变动后当前市值', 'error'); return; }
+  if ((isIncreaseType(data.change_type) || isDecreaseType(data.change_type)) && (data.amount == null || data.amount <= 0)) {
+    showToast('请输入有效的变动金额', 'error');
+    return;
+  }
+  if (data.value_after == null || data.value_after < 0) { showToast('请输入有效的当前市值', 'error'); return; }
   try {
     await api('POST', `/assets/${assetId}/transactions`, data);
     showToast('资产变动已记录');
@@ -1233,62 +1341,6 @@ async function loadMarketHistory() {
   } catch(e) { /* ignore */ }
 }
 
-// ==================== DECISIONS ====================
-async function loadDecisions() {
-  try {
-    decisions = await api('GET', '/decisions') || [];
-    const tbody = document.getElementById('decision-table-body');
-    if (decisions.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暂无决策记录</td></tr>';
-      return;
-    }
-    tbody.innerHTML = decisions.map(d => {
-      const typeClass = d.decision_type==='买入'||d.decision_type==='加仓'?'tag-profit'
-        : d.decision_type==='卖出'||d.decision_type==='减仓'?'tag-loss':'';
-      return `<tr>
-        <td class="text-sm">${fmtDate(d.decision_time)}</td>
-        <td><span class="tag ${typeClass}">${d.decision_type}</span></td>
-        <td>${d.asset_name || '--'}</td>
-        <td>${d.amount ? fmtMoney(d.amount) : '--'}</td>
-        <td class="text-sm text-muted">${(d.decision_reason||'--').slice(0,30)}</td>
-        <td class="text-sm">${d.related_advice_id ? '✓ 已关联' : '--'}</td>
-        <td>${d.reviewed ? '<span class="tag tag-risk-low">已复盘</span>' : '<span class="tag" style="background:#fef3c7;color:#92400e;">待复盘</span>'}</td>
-      </tr>`;
-    }).join('');
-  } catch(e) {
-    document.getElementById('decision-table-body').innerHTML = `<tr><td colspan="7" class="text-center text-muted">${e.message}</td></tr>`;
-  }
-}
-
-async function openDecisionModal() {
-  document.getElementById('dec-date').value = todayStr();
-  // Populate asset dropdown
-  try {
-    const assetList = await api('GET', '/assets') || [];
-    const sel = document.getElementById('dec-asset');
-    sel.innerHTML = '<option value="">-- 请选择 --</option>' +
-      assetList.map(a => `<option value="${a.id}">${a.asset_name} (${a.asset_type})</option>`).join('');
-  } catch(e) { /* ignore */ }
-  openModal('decision-modal');
-}
-
-async function saveDecision() {
-  const data = {
-    decision_type: document.getElementById('dec-type').value,
-    asset_id: document.getElementById('dec-asset').value || null,
-    amount: parseFloat(document.getElementById('dec-amount').value) || null,
-    decision_time: document.getElementById('dec-date').value || todayStr(),
-    decision_reason: document.getElementById('dec-reason').value.trim()
-  };
-  try {
-    await api('POST', '/decisions', data);
-    showToast('决策已记录');
-    closeModal('decision-modal');
-    document.getElementById('dec-reason').value = '';
-    loadDecisions();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
 // ==================== REVIEW ====================
 async function loadReviews() {
   try {
@@ -1299,12 +1351,12 @@ async function loadReviews() {
     // Pending
     const pendingEl = document.getElementById('review-pending');
     if (pending.length === 0) {
-      pendingEl.innerHTML = '<div class="text-muted text-sm">暂无待复盘事项 — 你最近的决策都已复盘</div>';
+      pendingEl.innerHTML = '<div class="text-muted text-sm">暂无待复盘事项 — 你最近的投资行动都已复盘</div>';
     } else {
       pendingEl.innerHTML = pending.map(d => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
           <div>
-            <span class="tag ${d.decision_type==='买入'||d.decision_type==='加仓'?'tag-profit':'tag-loss'}">${d.decision_type}</span>
+            <span class="tag ${transactionTypeClass(d.decision_type)}">${d.decision_type}</span>
             <strong>${d.asset_name||'--'}</strong>
             <span class="text-sm text-muted">${fmtDate(d.decision_time)}</span>
           </div>
@@ -1338,8 +1390,8 @@ function openReviewModal(decisionId) {
 }
 
 async function saveReview() {
-  const data = {
-    decision_id: parseInt(document.getElementById('review-decision-id').value),
+    const data = {
+      decision_id: parseInt(document.getElementById('review-decision-id').value),
     conclusion: document.getElementById('review-conclusion').value.trim(),
     advice_helpful: document.getElementById('review-helpful').value,
     save_to_memory: document.getElementById('review-memory').value === 'yes'
@@ -1378,6 +1430,7 @@ async function loadSettings() {
     document.getElementById('set-goal').value = s.investment_goal || '稳健增长';
     document.getElementById('set-term').value = s.investment_horizon || '中期 (1-3年)';
     document.getElementById('set-exp').value = s.experience_level || '有一定经验';
+    document.getElementById('set-full-position-limit').value = s.full_position_limit ?? '';
     document.getElementById('set-provider').value = s.ai_provider || 'deepseek';
     document.getElementById('set-apikey').value = s.api_key || '';
     document.getElementById('set-model').value = s.model || 'deepseek-v4-pro';
@@ -1388,11 +1441,14 @@ async function loadSettings() {
 
 async function saveProfile() {
   try {
+    const fullPositionLimit = numOrNull(document.getElementById('set-full-position-limit').value);
+    if (fullPositionLimit != null && fullPositionLimit < 0) { showToast('既定满仓上限不能为负数', 'error'); return; }
     await api('PUT', '/user/profile', {
       risk_preference: document.getElementById('set-risk').value,
       investment_goal: document.getElementById('set-goal').value,
       investment_horizon: document.getElementById('set-term').value,
-      experience_level: document.getElementById('set-exp').value
+      experience_level: document.getElementById('set-exp').value,
+      full_position_limit: fullPositionLimit
     });
     const el = document.getElementById('profile-saved');
     el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000);
@@ -1433,6 +1489,9 @@ async function testAIConnection() {
 
 // ===== Init =====
 document.addEventListener('DOMContentLoaded', () => {
+  setAssetView(assetViewMode);
+  document.getElementById('txn-type')?.addEventListener('change', updateTransactionDerivedFields);
+  document.getElementById('txn-amount')?.addEventListener('input', updateTransactionDerivedFields);
   loadDashboard();
   loadSettings();
 });
