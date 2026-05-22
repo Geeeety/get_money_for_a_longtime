@@ -70,7 +70,10 @@ class ProfileUpdate(BaseModel):
 
 
 class AIConfigUpdate(BaseModel):
+    id: str | None = None
+    name: str | None = None
     ai_provider: str | None = None
+    provider: str | None = None
     api_key: str | None = None
     model: str | None = None
     base_url: str | None = None
@@ -78,6 +81,26 @@ class AIConfigUpdate(BaseModel):
 
 
 class AITestInput(BaseModel):
+    ai_provider: str | None = None
+    provider: str | None = None
+    api_key: str | None = None
+    model: str | None = None
+    base_url: str | None = None
+    reasoning_effort: str | None = None
+
+
+class AIProviderConfigCreate(BaseModel):
+    name: str
+    provider: str = "deepseek"
+    api_key: str = ""
+    model: str = "deepseek-v4-pro"
+    base_url: str = "https://api.deepseek.com"
+    reasoning_effort: str = "high"
+
+
+class AIProviderConfigUpdate(BaseModel):
+    name: str | None = None
+    provider: str | None = None
     api_key: str | None = None
     model: str | None = None
     base_url: str | None = None
