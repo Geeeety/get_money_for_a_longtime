@@ -166,6 +166,7 @@ tr:hover td { background: var(--surface2); }
 .btn-sm { padding: 5px 12px; font-size: 0.82rem; }
 .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
 .asset-toolbar { display:flex; align-items:center; justify-content:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.asset-filter { min-width: 140px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 0.88rem; }
 .view-toggle { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface2); border-radius: var(--radius-sm); }
 .view-toggle .btn { padding: 6px 12px; background: transparent; color: var(--text-secondary); }
 .view-toggle .btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
@@ -417,6 +418,14 @@ tr:hover td { background: var(--surface2); }
     <div class="page" id="page-assets">
       <div class="asset-toolbar">
         <button class="btn btn-primary" onclick="openAssetModal()">+ 新增资产档案</button>
+        <select class="asset-filter" id="asset-type-filter" onchange="loadAssets()" aria-label="按资产类型筛选">
+          <option value="">全部类型</option>
+          <option value="股票">股票</option>
+          <option value="基金">基金</option>
+          <option value="贵金属">贵金属</option>
+          <option value="债券">债券/债权</option>
+          <option value="现金">现金</option>
+        </select>
         <div class="view-toggle" aria-label="资产视图切换">
           <button class="btn btn-sm active" id="asset-view-table-btn" onclick="setAssetView('table')">表格</button>
           <button class="btn btn-sm" id="asset-view-card-btn" onclick="setAssetView('card')">卡片</button>
@@ -533,13 +542,22 @@ tr:hover td { background: var(--surface2); }
         <div class="card-title">AI 模型配置</div>
         <p class="text-sm text-muted mb-2">配置外部 AI API，用于生成投资分析和建议。数据仅用于本次分析，遵循最小必要传输原则。</p>
         <div class="ai-config-grid">
+          <input type="hidden" id="set-ai-config-id">
+          <div class="form-group">
+            <label>当前启用</label>
+            <select id="set-active-api" onchange="selectAIConfig(this.value)"></select>
+          </div>
+          <div class="form-group">
+            <label>API 名称</label>
+            <input type="text" id="set-api-name" placeholder="例如：DeepSeek 主账号" value="DeepSeek 默认">
+          </div>
           <div class="form-group">
             <label>API Provider</label>
             <select id="set-provider">
               <option value="deepseek" selected>DeepSeek</option>
               <option value="openai">OpenAI</option>
-              <option value="claude">Claude (Anthropic)</option>
               <option value="custom">自定义 (兼容 OpenAI)</option>
+              <option value="claude">Claude (暂未接入)</option>
             </select>
           </div>
           <div class="form-group">
@@ -563,7 +581,10 @@ tr:hover td { background: var(--surface2); }
           </div>
         </div>
         <div class="ai-config-actions">
+          <button class="btn btn-outline btn-sm" onclick="newAIConfigForm()">新增 API</button>
           <button class="btn btn-primary" onclick="saveAIConfig()">💾 保存配置</button>
+          <button class="btn btn-outline btn-sm" onclick="activateSelectedAIConfig()">启用当前</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteSelectedAIConfig()">删除当前</button>
           <button class="btn btn-outline btn-sm" onclick="testAIConnection()">测试连接</button>
           <span id="ai-config-saved" class="text-sm" style="color:var(--success);display:none;">✓ 已保存</span>
         </div>
@@ -772,6 +793,7 @@ const API_BASE = '/api';
 let assets = [];
 let reviews = [];
 let aiHistory = [];
+let aiConfigs = [];
 let marketHistory = [];
 let memories = [];
 let allocationChart = null;
@@ -868,11 +890,11 @@ function setAssetView(view) {
   tableBtn?.classList.toggle('active', assetViewMode === 'table');
   cardBtn?.classList.toggle('active', assetViewMode === 'card');
 }
-function renderAssetCards() {
+function renderAssetCards(emptyText = '暂无资产档案，点击「新增资产档案」添加') {
   const el = document.getElementById('asset-card-view');
   if (!el) return;
   if (assets.length === 0) {
-    el.innerHTML = '<div class="card empty-state" style="grid-column:1/-1;"><div class="icon">💼</div><p>暂无资产档案，点击「新增资产档案」添加</p></div>';
+    el.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><div class="icon">💼</div><p>${emptyText}</p></div>`;
     return;
   }
   el.innerHTML = assets.map(a => {
@@ -1021,11 +1043,14 @@ async function loadDashboard() {
 // ==================== ASSETS ====================
 async function loadAssets() {
   try {
-    assets = await api('GET', '/assets') || [];
+    const filterType = document.getElementById('asset-type-filter')?.value || '';
+    const path = filterType ? `/assets?asset_type=${encodeURIComponent(filterType)}` : '/assets';
+    const emptyText = filterType ? `暂无「${filterType}」类型资产` : '暂无资产档案，点击「新增资产档案」添加';
+    assets = await api('GET', path) || [];
     const tbody = document.getElementById('asset-table-body');
     if (assets.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无资产档案，点击「新增资产档案」添加</td></tr>';
-      renderAssetCards();
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${emptyText}</td></tr>`;
+      renderAssetCards(emptyText);
       setAssetView(assetViewMode);
       return;
     }
@@ -1268,9 +1293,11 @@ async function generateAIAnalysis() {
 function renderAIAnalysis(data) {
   const el = document.getElementById('ai-analysis-results');
   if (!data) { el.innerHTML = '<div class="text-center text-muted">分析结果为空</div>'; return; }
+  const actionTag = data.suggested_action ? `<span class="tag" style="background:#dbeafe;color:#1d4ed8;">${data.suggested_action}</span>` : '';
+  const riskLevelTag = data.risk_level ? riskTag(data.risk_level) : '';
   el.innerHTML = `
     <div class="advice-card">
-      <div class="advice-header"><span class="icon">📋</span> <strong>AI 资产配置分析</strong></div>
+      <div class="advice-header"><span class="icon">📋</span> <strong>AI 资产配置分析</strong> ${actionTag} ${riskLevelTag}</div>
       <div class="advice-text">${(data.analysis || data.summary || '已完成分析').replace(/\n/g, '<br>')}</div>
       <div class="advice-meta"><span>${data.created_at ? fmtDate(data.created_at) : fmtDate()}</span></div>
     </div>
@@ -1431,12 +1458,75 @@ async function loadSettings() {
     document.getElementById('set-term').value = s.investment_horizon || '中期 (1-3年)';
     document.getElementById('set-exp').value = s.experience_level || '有一定经验';
     document.getElementById('set-full-position-limit').value = s.full_position_limit ?? '';
-    document.getElementById('set-provider').value = s.ai_provider || 'deepseek';
-    document.getElementById('set-apikey').value = s.api_key || '';
-    document.getElementById('set-model').value = s.model || 'deepseek-v4-pro';
-    document.getElementById('set-reasoning-effort').value = s.reasoning_effort || 'high';
-    document.getElementById('set-baseurl').value = s.base_url || 'https://api.deepseek.com';
+    aiConfigs = s.ai_configs || [];
+    renderAIConfigOptions(s.active_ai_config_id);
   } catch(e) { /* use defaults */ }
+}
+
+function providerDefaults(provider) {
+  const defaults = {
+    deepseek: { name:'DeepSeek 默认', model:'deepseek-v4-pro', base_url:'https://api.deepseek.com' },
+    openai: { name:'OpenAI', model:'gpt-4o-mini', base_url:'https://api.openai.com/v1' },
+    custom: { name:'自定义 API', model:'deepseek-v4-pro', base_url:'https://api.deepseek.com' },
+    claude: { name:'Claude', model:'claude-3-5-sonnet-latest', base_url:'https://api.anthropic.com/v1' }
+  };
+  return defaults[provider] || defaults.deepseek;
+}
+
+function renderAIConfigOptions(activeId) {
+  const select = document.getElementById('set-active-api');
+  if (!select) return;
+  if (aiConfigs.length === 0) {
+    aiConfigs = [{ id:'', name:'DeepSeek 默认', provider:'deepseek', api_key:'', model:'deepseek-v4-pro', base_url:'https://api.deepseek.com', reasoning_effort:'high' }];
+  }
+  select.innerHTML = aiConfigs.map(c =>
+    `<option value="${c.id}" ${c.id === activeId ? 'selected' : ''}>${c.name} · ${c.provider}</option>`
+  ).join('');
+  fillAIConfigForm(aiConfigs.find(c => c.id === activeId) || aiConfigs[0]);
+}
+
+function fillAIConfigForm(config) {
+  if (!config) return;
+  document.getElementById('set-ai-config-id').value = config.id || '';
+  document.getElementById('set-api-name').value = config.name || '';
+  document.getElementById('set-provider').value = config.provider || 'deepseek';
+  document.getElementById('set-apikey').value = config.api_key || '';
+  document.getElementById('set-model').value = config.model || providerDefaults(config.provider || 'deepseek').model;
+  document.getElementById('set-reasoning-effort').value = config.reasoning_effort || 'high';
+  document.getElementById('set-baseurl').value = config.base_url || providerDefaults(config.provider || 'deepseek').base_url;
+}
+
+async function selectAIConfig(id) {
+  const config = aiConfigs.find(c => c.id === id);
+  if (!config) return;
+  fillAIConfigForm(config);
+  try {
+    await api('POST', `/settings/ai/providers/${id}/activate`);
+    showToast('AI API 已启用');
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function newAIConfigForm() {
+  const defaults = providerDefaults('deepseek');
+  fillAIConfigForm({
+    id: '',
+    name: defaults.name,
+    provider: 'deepseek',
+    api_key: '',
+    model: defaults.model,
+    base_url: defaults.base_url,
+    reasoning_effort: 'high'
+  });
+}
+
+async function activateSelectedAIConfig() {
+  const id = document.getElementById('set-ai-config-id').value;
+  if (!id) { showToast('请先保存新增 API 配置', 'warning'); return; }
+  try {
+    await api('POST', `/settings/ai/providers/${id}/activate`);
+    showToast('AI API 已启用');
+    await loadSettings();
+  } catch(e) { showToast(e.message, 'error'); }
 }
 
 async function saveProfile() {
@@ -1458,16 +1548,35 @@ async function saveProfile() {
 
 async function saveAIConfig() {
   try {
-    await api('PUT', '/settings/ai', {
-      ai_provider: document.getElementById('set-provider').value,
+    const id = document.getElementById('set-ai-config-id').value;
+    const payload = {
+      name: document.getElementById('set-api-name').value.trim(),
+      provider: document.getElementById('set-provider').value,
       api_key: document.getElementById('set-apikey').value,
       model: document.getElementById('set-model').value,
       base_url: document.getElementById('set-baseurl').value,
       reasoning_effort: document.getElementById('set-reasoning-effort').value
-    });
+    };
+    if (!payload.name) { showToast('请填写 API 名称', 'error'); return; }
+    const result = id
+      ? await api('PUT', `/settings/ai/providers/${id}`, payload)
+      : await api('POST', '/settings/ai/providers', payload);
+    await api('POST', `/settings/ai/providers/${result.config.id}/activate`);
     const el = document.getElementById('ai-config-saved');
     el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000);
     showToast('AI 配置已保存');
+    await loadSettings();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteSelectedAIConfig() {
+  const id = document.getElementById('set-ai-config-id').value;
+  if (!id) { showToast('新增配置尚未保存', 'warning'); return; }
+  if (!confirm('确定删除当前 AI API 配置吗？')) return;
+  try {
+    await api('DELETE', `/settings/ai/providers/${id}`);
+    showToast('AI API 配置已删除');
+    await loadSettings();
   } catch(e) { showToast(e.message, 'error'); }
 }
 
@@ -1476,6 +1585,7 @@ async function testAIConnection() {
   el.innerHTML = '<span class="loading"></span> 测试中...';
   try {
     const result = await api('POST', '/ai/test', {
+      provider: document.getElementById('set-provider').value,
       api_key: document.getElementById('set-apikey').value,
       model: document.getElementById('set-model').value,
       base_url: document.getElementById('set-baseurl').value,
@@ -1492,6 +1602,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setAssetView(assetViewMode);
   document.getElementById('txn-type')?.addEventListener('change', updateTransactionDerivedFields);
   document.getElementById('txn-amount')?.addEventListener('input', updateTransactionDerivedFields);
+  document.getElementById('set-provider')?.addEventListener('change', (e) => {
+    if (document.getElementById('set-ai-config-id')?.value) return;
+    const defaults = providerDefaults(e.target.value);
+    document.getElementById('set-api-name').value = defaults.name;
+    document.getElementById('set-model').value = defaults.model;
+    document.getElementById('set-baseurl').value = defaults.base_url;
+  });
   loadDashboard();
   loadSettings();
 });
