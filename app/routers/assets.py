@@ -12,6 +12,8 @@ from app.services.assets import asset_profit, infer_after_values, serialize_asse
 
 router = APIRouter(prefix="/api")
 INVESTMENT_ACTION_TYPES = {"买入", "卖出", "加仓", "减仓", "加仓 / 买入", "减仓 / 卖出"}
+ASSET_TYPES = {"股票", "基金", "贵金属", "债券", "现金"}
+ASSET_TYPE_ALIASES = {"债券/债权": "债券"}
 
 
 def add_decision_from_transaction(db: Session, asset: Asset, transaction: AssetTransaction):
@@ -31,8 +33,14 @@ def add_decision_from_transaction(db: Session, asset: Asset, transaction: AssetT
 
 
 @router.get("/assets")
-def list_assets(db: Session = Depends(get_db)):
-    assets = db.query(Asset).order_by(Asset.id.desc()).all()
+def list_assets(asset_type: str | None = None, db: Session = Depends(get_db)):
+    query = db.query(Asset)
+    if asset_type:
+        normalized_type = ASSET_TYPE_ALIASES.get(asset_type, asset_type)
+        if normalized_type not in ASSET_TYPES:
+            raise HTTPException(400, "资产类型不支持")
+        query = query.filter(Asset.asset_type == normalized_type)
+    assets = query.order_by(Asset.id.desc()).all()
     return [serialize_asset(db, a) for a in assets]
 
 
