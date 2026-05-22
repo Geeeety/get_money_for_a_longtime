@@ -1,55 +1,14 @@
-import httpx
-from fastapi import HTTPException
-
-from app.config import DEFAULT_AI_BASE_URL, DEFAULT_AI_MODEL, DEFAULT_AI_PROVIDER, DEFAULT_REASONING_EFFORT
 from app.models import Asset
-from app.services.settings import get_or_create_profile, get_setting
+from app.services.ai_config import get_active_ai_config
+from app.services.ai_providers import create_ai_provider
+from app.services.settings import get_or_create_profile
 
 
 def call_llm(system_prompt: str, user_prompt: str, db) -> str:
     """Call external AI API."""
-    api_key = get_setting(db, "api_key", "")
-    model = get_setting(db, "model", DEFAULT_AI_MODEL)
-    base_url = get_setting(db, "base_url", DEFAULT_AI_BASE_URL)
-    reasoning_effort = get_setting(db, "reasoning_effort", DEFAULT_REASONING_EFFORT)
-    get_setting(db, "ai_provider", DEFAULT_AI_PROVIDER)
-
-    if not api_key:
-        raise HTTPException(400, "请先在「设置」中配置 AI API Key")
-
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
-
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "temperature": 0.7,
-        "max_tokens": 2000,
-    }
-    if reasoning_effort in ("high", "max"):
-        payload["reasoning_effort"] = reasoning_effort
-
-    try:
-        resp = httpx.post(
-            f"{base_url.rstrip('/')}/chat/completions",
-            headers=headers,
-            json=payload,
-            timeout=60.0,
-        )
-        resp.raise_for_status()
-        result = resp.json()
-        return result["choices"][0]["message"]["content"]
-    except httpx.TimeoutException:
-        raise HTTPException(504, "AI API 请求超时，请检查网络或 API 地址")
-    except httpx.HTTPStatusError as e:
-        raise HTTPException(502, f"AI API 返回错误: {e.response.status_code} - {e.response.text[:200]}")
-    except Exception as e:
-        raise HTTPException(500, f"调用 AI API 失败: {str(e)[:200]}")
+    config = get_active_ai_config(db)
+    provider = create_ai_provider(config)
+    return provider.chat(system_prompt, user_prompt)
 
 
 def get_asset_context(db) -> str:
@@ -69,9 +28,10 @@ def get_asset_context(db) -> str:
         by_type[a.asset_type]["value"] += a.current_value or 0
         by_type[a.asset_type]["cost"] += a.cost_basis or 0
         profit = a.current_profit or ((a.current_value or 0) - (a.cost_basis or 0)) if a.cost_basis else 0
+        cost_text = f"¥{a.cost_basis:.0f}" if a.cost_basis is not None else "未填写"
         details.append(
             f"- {a.asset_name}（{a.asset_type}）市值 ¥{a.current_value:.0f}，"
-            f"成本 ¥{a.cost_basis:.0f}，收益 ¥{profit:+.0f}，策略: {a.strategy_tags}"
+            f"成本 {cost_text}，收益 ¥{profit:+.0f}，策略: {a.strategy_tags}"
         )
 
     type_summary = "、".join(
