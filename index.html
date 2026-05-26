@@ -1321,6 +1321,10 @@ async function loadAIHistory() {
     if (aiHistory.length === 0) { el.innerHTML = '<div class="text-muted text-sm">暂无历史建议</div>'; return; }
     el.innerHTML = aiHistory.slice(0,10).map(a => `
       <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+          ${a.suggested_action ? `<span class="tag" style="background:#dbeafe;color:#1d4ed8;">${a.suggested_action}</span>` : ''}
+          ${a.risk_level ? riskTag(a.risk_level) : ''}
+        </div>
         <div class="text-sm" style="line-height:1.5;">${(a.summary || a.advice || '(无摘要)').slice(0,120)}${(a.summary||'').length>120?'...':''}</div>
         <div class="text-muted text-sm mt-1">${fmtDate(a.created_at)}</div>
       </div>`).join('');
