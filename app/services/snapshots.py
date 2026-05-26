@@ -1,0 +1,30 @@
+import datetime
+import uuid
+
+from app.models import Asset, AssetSnapshot
+
+
+def create_asset_snapshots(db, source: str, snapshot_group_id: str | None = None) -> tuple[str, list[AssetSnapshot]]:
+    group_id = snapshot_group_id or uuid.uuid4().hex
+    snapshot_time = datetime.datetime.now().isoformat()
+    assets = db.query(Asset).all()
+    snapshots = []
+
+    for asset in assets:
+        snapshot = AssetSnapshot(
+            snapshot_group_id=group_id,
+            asset_id=asset.id,
+            asset_name=asset.asset_name,
+            asset_type=asset.asset_type,
+            current_value=asset.current_value or 0,
+            cost_basis=asset.cost_basis,
+            current_profit=asset.current_profit,
+            strategy_tags=asset.strategy_tags,
+            source=source,
+            snapshot_time=snapshot_time,
+        )
+        db.add(snapshot)
+        snapshots.append(snapshot)
+
+    db.flush()
+    return group_id, snapshots
