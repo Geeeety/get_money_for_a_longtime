@@ -10,6 +10,7 @@ from app.services.ai_parser import parse_asset_analysis_response
 from app.services.ai_providers import create_ai_provider
 from app.services.ai import call_llm, get_asset_context
 from app.services.prompts import ASSET_ANALYSIS_PROMPT_VERSION, build_asset_analysis_prompt
+from app.services.snapshots import create_asset_snapshots
 
 
 router = APIRouter(prefix="/api")
@@ -18,6 +19,7 @@ router = APIRouter(prefix="/api")
 @router.post("/ai/analyze")
 def generate_ai_analysis(db: Session = Depends(get_db)):
     asset_context = get_asset_context(db)
+    snapshot_group_id, snapshots = create_asset_snapshots(db, source="ai_analysis")
     system_prompt, user_prompt = build_asset_analysis_prompt(asset_context)
 
     try:
@@ -53,11 +55,16 @@ def generate_ai_analysis(db: Session = Depends(get_db)):
     full_risks = parsed["risks"]
 
     record = AIAdvice(
+        related_snapshot_id=snapshots[0].id if snapshots else None,
+        snapshot_group_id=snapshot_group_id if snapshots else "",
         summary=summary,
         analysis=analysis_text,
         advice=full_advice,
         risks=full_risks,
         inaction_reason=parsed["inaction_reason"],
+        suggested_action=parsed["suggested_action"],
+        risk_level=parsed["risk_level"],
+        prompt_version=ASSET_ANALYSIS_PROMPT_VERSION,
         data_completeness=completeness,
     )
     db.add(record)
@@ -74,9 +81,12 @@ def generate_ai_analysis(db: Session = Depends(get_db)):
         "inaction_reason": parsed["inaction_reason"],
         "data_completeness": completeness,
         "data_completeness_note": parsed["data_completeness_note"],
-        "suggested_action": parsed["suggested_action"],
-        "risk_level": parsed["risk_level"],
-        "prompt_version": ASSET_ANALYSIS_PROMPT_VERSION,
+        "suggested_action": record.suggested_action,
+        "risk_level": record.risk_level,
+        "prompt_version": record.prompt_version,
+        "related_snapshot_id": record.related_snapshot_id,
+        "snapshot_group_id": record.snapshot_group_id,
+        "snapshot_count": len(snapshots),
         "disclaimer": record.disclaimer,
         "created_at": record.created_at,
     }
@@ -91,7 +101,12 @@ def list_ai_history(db: Session = Depends(get_db)):
             "summary": r.summary or r.advice[:100] if r.advice else "",
             "advice": r.advice,
             "inaction_reason": r.inaction_reason,
+            "suggested_action": r.suggested_action,
+            "risk_level": r.risk_level,
+            "prompt_version": r.prompt_version,
             "data_completeness": r.data_completeness,
+            "related_snapshot_id": r.related_snapshot_id,
+            "snapshot_group_id": r.snapshot_group_id,
             "disclaimer": r.disclaimer,
             "created_at": r.created_at,
         }
