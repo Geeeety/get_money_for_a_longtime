@@ -53,6 +53,7 @@ class AssetSnapshot(Base):
 
     __tablename__ = "asset_snapshots"
     id = sa.Column(sa.Integer, primary_key=True)
+    snapshot_group_id = sa.Column(sa.String, default="")
     asset_id = sa.Column(sa.Integer, nullable=False)
     asset_name = sa.Column(sa.String, default="")
     asset_type = sa.Column(sa.String, default="")
@@ -67,11 +68,16 @@ class AssetSnapshot(Base):
 class AIAdvice(Base):
     __tablename__ = "ai_advices"
     id = sa.Column(sa.Integer, primary_key=True)
+    related_snapshot_id = sa.Column(sa.Integer, nullable=True)
+    snapshot_group_id = sa.Column(sa.String, default="")
     summary = sa.Column(sa.Text, default="")
     analysis = sa.Column(sa.Text, default="")
     advice = sa.Column(sa.Text, default="")
     risks = sa.Column(sa.Text, default="")
     inaction_reason = sa.Column(sa.Text, default="")
+    suggested_action = sa.Column(sa.String, default="")
+    risk_level = sa.Column(sa.String, default="")
+    prompt_version = sa.Column(sa.String, default="")
     data_completeness = sa.Column(sa.String, default="中等")
     disclaimer = sa.Column(sa.Text, default="AI 分析仅供参考，不构成任何投资建议。投资有风险，决策需谨慎。")
     created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
