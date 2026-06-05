@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.models import Asset, AssetTransaction
+from app.models import Asset, AssetTag, AssetTransaction, StrategyTag
 
 INCREASE_TYPES = {"买入", "加仓", "加仓 / 买入"}
 DECREASE_TYPES = {"卖出", "减仓", "减仓 / 卖出"}
@@ -17,6 +17,14 @@ def asset_profit(asset: Asset):
 def serialize_asset(db: Session, asset: Asset, include_counts: bool = True):
     profit = asset_profit(asset)
     profit_rate = (profit / asset.cost_basis * 100) if profit is not None and asset.cost_basis else 0
+    linked_tags = (
+        db.query(StrategyTag)
+        .join(AssetTag, AssetTag.tag_id == StrategyTag.id)
+        .filter(AssetTag.asset_id == asset.id)
+        .order_by(StrategyTag.id)
+        .all()
+    )
+    tag_names = [tag.tag_name for tag in linked_tags]
     data = {
         "id": asset.id,
         "asset_name": asset.asset_name,
@@ -25,7 +33,8 @@ def serialize_asset(db: Session, asset: Asset, include_counts: bool = True):
         "cost_basis": asset.cost_basis,
         "current_profit": profit,
         "profit_rate": round(profit_rate, 2),
-        "strategy_tags": asset.strategy_tags,
+        "strategy_tags": "、".join(tag_names) if tag_names else asset.strategy_tags,
+        "strategy_tag_ids": [tag.id for tag in linked_tags],
         "holding_reason": asset.holding_reason,
         "status": "已清仓" if (asset.current_value or 0) <= 0 else "持有中",
         "created_at": asset.created_at,

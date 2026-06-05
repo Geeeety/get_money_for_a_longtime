@@ -79,63 +79,101 @@ App
 │   └── 资产全景          — 资产配置占比、风险摘要
 ├── AI 分析 Analysis      — 组合分析、建议卡片、追问
 ├── 市场 Market           — 输入市场信息、AI 影响分析
-├── 决策 Decisions        — 决策列表、新增决策记录
+├── 投资行动 Actions      — 投资行动 Trace、复盘状态、来源追溯
 ├── 复盘 Reviews          — 复盘列表、复盘详情
 ├── 记忆 Memory           — 长期记忆管理
+├── Agent Trace           — Agent 运行、步骤、产物和确认状态
 └── 设置 Settings         — 风险偏好、API Key、数据管理
 ```
 
 ---
 
-## 快速开始（待补充）
-
-项目开发中，以下为预期启动方式：
+## 快速开始
 
 ```bash
-# 1. 克隆或进入项目目录
-cd local-ai-investment-agent
+# 1. 进入项目目录
+cd /Users/jaffery/Desktop/GM_LT
 
-# 2. 安装依赖
-pip install -r requirements.txt
+# 2. 进入 conda 环境
+conda activate money
 
-# 3. 配置 AI API Key（支持主流大模型 API）
-#    在设置页面或配置文件中填写 API Key
+# 3. 如依赖尚未安装
+pip install -r requirments.txt
 
 # 4. 启动本地服务
-python app.py
+python main.py
 
-# 5. 打开浏览器访问
-open http://localhost:xxxx
+# 5. 打开终端显示的本地地址
+# 默认 http://127.0.0.1:8000；如端口占用会自动切换
 ```
+
+也可以指定端口或临时数据库：
+
+```bash
+PORT=8010 python main.py
+LOCAL_AI_DB_FILE=/private/tmp/gm_lt_demo.db python main.py
+```
+
+接口级验收：
+
+```bash
+conda run -n money python scripts/e2e_smoke.py
+conda run -n money python scripts/agent_e2e_smoke.py
+```
+
+这些脚本使用临时 SQLite 数据库，不会修改 `data/app.db`。
+
+默认数据文件：
+
+```text
+/Users/jaffery/Desktop/GM_LT/data/app.db
+```
+
+AI API 在设置页配置。设置接口不会明文回传已保存的 API Key，数据导出也会默认排除 API Key。
+
+常见问题：
+
+- 依赖缺失：确认已进入 `money` 环境，并执行 `pip install -r requirments.txt`。
+- 端口占用：直接运行 `python main.py`，程序会自动寻找可用端口。
+- 数据库无法写入：确认 `data/` 目录和 `data/app.db` 对当前用户可写。
 
 ---
 
 ## 项目状态
 
-当前阶段：**MVP 开发中**（预计 30–40 天完成 Demo）
+当前阶段：**MVP Demo 可运行**。
 
 详细开发计划见 [项目规划.md](./项目规划.md)。
+验收结果见 [MVP验收报告.md](./MVP验收报告.md)。
+浏览器 UI 验收见 [UI验收记录.md](./UI验收记录.md)。
+演示流程见 [Demo脚本.md](./Demo脚本.md)。
+安全说明见 [安全检查清单.md](./安全检查清单.md)。
+Agent 落地排期见 [设计文档/15_Agent 实现排期与技术方案.md](./设计文档/15_Agent%20实现排期与技术方案.md)。
+Agent 验收结果见 [Agent验收报告.md](./Agent验收报告.md)。
 
 ---
 
 ## 设计文档
 
-项目基于 12 份原始设计文档构建，位于 [`原始设计文档/`](./原始设计文档/) 目录：
+整理后的设计文档位于 [`设计文档/`](./设计文档/) 目录：
 
 | 文档 | 内容 |
 |------|------|
 | 01_产品总说明与定义文档 | 产品定位、核心问题、价值主张 |
-| 02_用户画像与使用场景 | 用户分层、8 个典型场景 |
+| 02_用户画像与使用场景 | 用户分层、典型场景 |
 | 03_MVP 范围与优先级 | P0/P1/P2 功能范围 |
-| 04_核心用户流程 | 10 个核心流程 |
-| 05_资产与投资数据模型 | 9 个核心实体模型 |
+| 04_核心用户流程 | 核心使用流程 |
+| 05_资产与投资数据模型 | 核心实体模型 |
 | 06_AI Agent 能力定义 | 角色定义、输入输出规范 |
-| 07_投资 Trace 与复盘系统 | Trace 闭环、建议质量评估 |
-| 08_风险控制与合规边界 | 风控原则、免责声明体系 |
-| 09_市场信息分析 | 信息来源、事件类型、影响映射 |
-| 10_界面与交互 | 页面结构、交互设计 |
-| 11_本地部署与数据安全 | 数据存储、API 管理、隐私保护 |
-| 12_成功标准与验收 | 验收清单、失败标准 |
+| 07_Agent 技术架构与工具编排 | Agent 分层、工具与网关 |
+| 08_投资 Trace 与复盘系统 | Trace 闭环、建议质量评估 |
+| 09_风险控制与合规边界 | 风控原则、免责声明体系 |
+| 10_市场信息分析 | 信息来源、事件类型、影响映射 |
+| 11_界面与交互 | 页面结构、交互设计 |
+| 12_本地部署与数据安全 | 数据存储、API 管理、隐私保护 |
+| 13_成功标准与验收 | 验收清单、失败标准 |
+| 14_设计更新记录 | 最新设计变更摘要 |
+| 15_Agent 实现排期与技术方案 | 具体 Agent 排期、技术方向、接口与验收 |
 
 ---
 

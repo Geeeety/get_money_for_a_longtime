@@ -5,374 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>本地 AI 投资管家</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<style>
-/* ===== Reset & Variables ===== */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #f5f7fa;
-  --surface: #ffffff;
-  --surface2: #f0f2f5;
-  --primary: #2563eb;
-  --primary-light: #dbeafe;
-  --primary-dark: #1d4ed8;
-  --success: #16a34a;
-  --success-light: #dcfce7;
-  --warning: #f59e0b;
-  --warning-light: #fef3c7;
-  --danger: #dc2626;
-  --danger-light: #fee2e2;
-  --text: #1e293b;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --border: #e2e8f0;
-  --radius: 10px;
-  --radius-sm: 6px;
-  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
-  --sidebar-w: 220px;
-  --header-h: 56px;
-  --transition: 0.2s ease;
-}
-html { font-size: 15px; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  display: flex;
-}
-
-/* ===== Sidebar ===== */
-.sidebar {
-  width: var(--sidebar-w);
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  position: fixed; top: 0; left: 0; bottom: 0;
-  display: flex; flex-direction: column;
-  z-index: 100;
-  padding: 0;
-}
-.sidebar-logo {
-  padding: 16px 20px;
-  font-size: 1.05rem; font-weight: 700;
-  color: var(--primary);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: 8px;
-  height: var(--header-h);
-}
-.sidebar-logo span { font-size: 1.3rem; }
-.sidebar-nav { flex: 1; padding: 8px; overflow-y: auto; }
-.nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px; border-radius: var(--radius-sm);
-  cursor: pointer; color: var(--text-secondary);
-  transition: all var(--transition);
-  font-size: 0.92rem; text-decoration: none;
-  margin-bottom: 2px;
-}
-.nav-item:hover { background: var(--surface2); color: var(--text); }
-.nav-item.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
-.nav-item .icon { font-size: 1.15rem; width: 22px; text-align: center; }
-
-/* ===== Main Content ===== */
-.main {
-  margin-left: var(--sidebar-w);
-  flex: 1; min-height: 100vh;
-  display: flex; flex-direction: column;
-}
-.header {
-  height: var(--header-h);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center;
-  justify-content: space-between;
-  padding: 0 28px;
-  position: sticky; top: 0; z-index: 50;
-}
-.header h2 { font-size: 1.1rem; font-weight: 600; }
-.header-meta { color: var(--text-muted); font-size: 0.85rem; display: flex; gap: 16px; align-items: center; }
-.content { padding: 24px 28px; flex: 1; }
-
-/* ===== Cards ===== */
-.card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 20px;
-  margin-bottom: 20px;
-}
-.card-title { font-size: 0.92rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; }
-.card-value { font-size: 1.8rem; font-weight: 700; }
-.card-sub { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
-
-/* ===== Grid ===== */
-.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-.asset-card-grid { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 16px; }
-@media (max-width: 1000px) {
-  .grid-4, .grid-3, .asset-card-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 680px) {
-  .grid-4, .grid-3, .grid-2, .asset-card-grid { grid-template-columns: 1fr; }
-  .sidebar { width: 56px; }
-  .sidebar-logo span:not(.icon) { display: none; }
-  .nav-item span:not(.icon) { display: none; }
-  .main { margin-left: 56px; }
-  .content { padding: 16px; }
-}
-
-/* ===== Charts ===== */
-.chart-container { max-width: 300px; margin: 0 auto; }
-
-/* ===== Tables ===== */
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-th { font-weight: 600; color: var(--text-secondary); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.3px; }
-tr:hover td { background: var(--surface2); }
-
-/* ===== Tags / Badges ===== */
-.tag {
-  display: inline-block; padding: 2px 10px; border-radius: 20px;
-  font-size: 0.78rem; font-weight: 500;
-}
-.tag-stock { background: #dbeafe; color: #1d4ed8; }
-.tag-fund { background: #e0e7ff; color: #4338ca; }
-.tag-metal { background: #fef3c7; color: #b45309; }
-.tag-bond { background: #d1fae5; color: #065f46; }
-.tag-cash { background: #f1f5f9; color: #475569; }
-.tag-risk-low { background: var(--success-light); color: var(--success); }
-.tag-risk-mid { background: var(--warning-light); color: var(--warning); }
-.tag-risk-high { background: var(--danger-light); color: var(--danger); }
-.tag-profit { color: var(--success); }
-.tag-loss { color: var(--danger); }
-
-/* ===== Buttons ===== */
-.btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 18px; border-radius: var(--radius-sm);
-  border: none; cursor: pointer; font-size: 0.88rem;
-  font-weight: 500; transition: all var(--transition);
-  text-decoration: none;
-}
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-dark); }
-.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-.btn-outline:hover { background: var(--surface2); }
-.btn-success { background: var(--success); color: #fff; }
-.btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
-.btn-danger:hover { background: var(--danger-light); }
-.btn-sm { padding: 5px 12px; font-size: 0.82rem; }
-.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
-.asset-toolbar { display:flex; align-items:center; justify-content:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
-.asset-filter { min-width: 140px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 0.88rem; }
-.view-toggle { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface2); border-radius: var(--radius-sm); }
-.view-toggle .btn { padding: 6px 12px; background: transparent; color: var(--text-secondary); }
-.view-toggle .btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
-
-/* ===== Asset cards ===== */
-.asset-card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 260px;
-}
-.asset-card-header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.asset-card-title { font-size: 1rem; font-weight: 700; line-height: 1.35; }
-.asset-card-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.asset-card-profit { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; }
-.asset-card-profit strong { font-size: 1.5rem; line-height: 1; }
-.asset-card-profit span { color: var(--text-muted); font-size: 0.84rem; }
-.asset-compare { display: grid; gap: 8px; }
-.asset-compare-row { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--text-secondary); }
-.asset-compare-track { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
-.asset-compare-fill { height: 100%; border-radius: inherit; background: var(--primary); min-width: 2px; }
-.asset-profit-strip { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
-.asset-profit-strip span { display: block; height: 100%; border-radius: inherit; }
-.asset-card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
-
-/* ===== Forms ===== */
-.form-group { margin-bottom: 16px; }
-.form-group label { display: block; font-size: 0.88rem; font-weight: 500; margin-bottom: 4px; }
-.form-group input, .form-group select, .form-group textarea {
-  width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-  border-radius: var(--radius-sm); font-size: 0.9rem; font-family: inherit;
-  background: var(--surface); transition: border var(--transition);
-}
-.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-  outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light);
-}
-.form-group input[readonly] {
-  background: var(--surface2);
-  color: var(--text-secondary);
-  cursor: not-allowed;
-}
-.form-inline { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
-.profile-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(130px, 1fr));
-  gap: 12px;
-  align-items: end;
-}
-.profile-grid .form-group { margin-bottom: 0; }
-.profile-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-@media (max-width: 1100px) {
-  .profile-grid { grid-template-columns: repeat(3, minmax(140px, 1fr)); }
-}
-@media (max-width: 700px) {
-  .profile-grid { grid-template-columns: 1fr; }
-}
-.ai-config-grid {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.35fr) minmax(140px, 0.7fr);
-  gap: 14px 16px;
-  align-items: end;
-}
-.ai-config-grid .form-group { margin-bottom: 0; }
-.ai-config-grid .wide-2 { grid-column: span 2; }
-.ai-config-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-@media (max-width: 900px) {
-  .ai-config-grid { grid-template-columns: 1fr 1fr; }
-  .ai-config-grid .wide-2 { grid-column: span 2; }
-}
-@media (max-width: 600px) {
-  .ai-config-grid { grid-template-columns: 1fr; }
-  .ai-config-grid .wide-2 { grid-column: auto; }
-}
-
-/* ===== Modal ===== */
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-  display: flex; align-items: center; justify-content: center;
-  z-index: 1000; opacity: 0; pointer-events: none;
-  transition: opacity 0.2s;
-}
-.modal-overlay.open { opacity: 1; pointer-events: auto; }
-.modal {
-  background: var(--surface); border-radius: var(--radius);
-  padding: 28px; width: 520px; max-width: 94vw;
-  max-height: 90vh; overflow-y: auto;
-  box-shadow: var(--shadow-md);
-}
-.modal h3 { font-size: 1.1rem; margin-bottom: 20px; }
-.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
-
-/* ===== AI Advice Card ===== */
-.advice-card {
-  background: linear-gradient(135deg, #eff6ff, #dbeafe);
-  border: 1px solid #bfdbfe;
-  border-radius: var(--radius);
-  padding: 20px;
-  margin-bottom: 16px;
-}
-.advice-card .advice-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.advice-card .advice-header .icon { font-size: 1.2rem; }
-.advice-card .advice-text { font-size: 0.95rem; line-height: 1.6; color: var(--text); }
-.advice-card .advice-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; display: flex; gap: 16px; }
-.warning-banner {
-  background: var(--warning-light); border: 1px solid #fde68a;
-  border-radius: var(--radius-sm); padding: 10px 14px;
-  font-size: 0.85rem; color: #92400e; margin-bottom: 12px;
-  display: flex; align-items: center; gap: 8px;
-}
-
-/* ===== Tabs ===== */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-.tab { padding: 10px 18px; cursor: pointer; border-bottom: 2px solid transparent;
-  color: var(--text-muted); font-size: 0.9rem; font-weight: 500; transition: all var(--transition); }
-.tab:hover { color: var(--text); }
-.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-
-/* ===== Page visibility ===== */
-.page { display: none; }
-.page.active { display: block; }
-
-/* ===== Empty state ===== */
-.empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
-.empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
-.empty-state p { font-size: 0.92rem; }
-
-/* ===== Status dot ===== */
-.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-.status-dot.green { background: var(--success); }
-.status-dot.yellow { background: var(--warning); }
-.status-dot.red { background: var(--danger); }
-
-/* ===== Loading ===== */
-.loading { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border);
-  border-top-color: var(--primary); border-radius: 50%; animation: spin 0.6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.loading-overlay { text-align: center; padding: 40px; color: var(--text-muted); }
-
-/* ===== Toast ===== */
-.toast-container { position: fixed; top: 16px; right: 16px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
-.toast {
-  background: var(--surface); border-radius: var(--radius-sm); padding: 12px 18px;
-  box-shadow: var(--shadow-md); font-size: 0.9rem;
-  display: flex; align-items: center; gap: 8px;
-  animation: slideIn 0.3s ease;
-  border-left: 4px solid var(--primary);
-}
-.toast.success { border-left-color: var(--success); }
-.toast.error { border-left-color: var(--danger); }
-.toast.warning { border-left-color: var(--warning); }
-@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-
-/* ===== Misc ===== */
-.mt-2 { margin-top: 12px; }
-.mt-3 { margin-top: 20px; }
-.mb-2 { margin-bottom: 12px; }
-.mb-3 { margin-bottom: 20px; }
-.text-center { text-align: center; }
-.text-muted { color: var(--text-muted); font-size: 0.85rem; }
-.text-sm { font-size: 0.85rem; }
-.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
-
-/* ===== Scrollbar ===== */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-</style>
+<link rel="stylesheet" href="/static/css/app.css?v=20260604-refactor">
 </head>
 <body>
 
 <!-- Sidebar -->
 <nav class="sidebar">
-  <div class="sidebar-logo"><span>🏦</span><span>AI 投资管家</span></div>
+  <div class="sidebar-logo"><span class="logo-mark">AI</span><span>投资管家</span></div>
   <div class="sidebar-nav">
-    <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span><span>仪表盘</span></div>
-    <div class="nav-item" data-page="assets"><span class="icon">💼</span><span>资产管理</span></div>
-    <div class="nav-item" data-page="ai-analysis"><span class="icon">🤖</span><span>AI 分析</span></div>
-    <div class="nav-item" data-page="market"><span class="icon">📰</span><span>市场信息</span></div>
-    <div class="nav-item" data-page="review"><span class="icon">🔄</span><span>复盘</span></div>
-    <div class="nav-item" data-page="memory"><span class="icon">🧠</span><span>长期记忆</span></div>
-    <div class="nav-item" data-page="settings"><span class="icon">⚙️</span><span>设置</span></div>
+    <div class="nav-section-label">主流程</div>
+    <div class="nav-item active" data-page="dashboard"><span class="icon nav-dot"></span><span>首页</span></div>
+    <div class="nav-item" data-page="assets"><span class="icon nav-dot"></span><span>资产档案</span></div>
+    <div class="nav-item" data-page="ai-analysis"><span class="icon nav-dot"></span><span>AI 分析</span></div>
+    <div class="nav-item" data-page="market"><span class="icon nav-dot"></span><span>市场信息</span></div>
+    <div class="nav-item" data-page="review"><span class="icon nav-dot"></span><span>复盘</span></div>
+    <div class="nav-item" data-page="memory"><span class="icon nav-dot"></span><span>长期记忆</span></div>
+    <div class="nav-section-label">系统</div>
+    <div class="nav-item" data-page="actions"><span class="icon nav-dot muted"></span><span>投资 Trace</span></div>
+    <div class="nav-item" data-page="agent"><span class="icon nav-dot muted"></span><span>Agent Trace</span></div>
+    <div class="nav-item" data-page="settings"><span class="icon nav-dot muted"></span><span>设置</span></div>
   </div>
 </nav>
 
 <!-- Main Area -->
 <div class="main">
   <header class="header">
-    <h2 id="page-title">📊 仪表盘</h2>
+    <h2 id="page-title">首页</h2>
     <div class="header-meta">
       <span id="header-date"></span>
       <span class="status-dot green"></span><span>本地运行</span>
@@ -382,42 +40,86 @@ tr:hover td { background: var(--surface2); }
 
     <!-- ==================== DASHBOARD ==================== -->
     <div class="page active" id="page-dashboard">
-      <!-- Summary Cards -->
-      <div class="grid-4 mb-3" id="dash-summary">
-        <div class="card"><div class="card-title">总投资资产</div><div class="card-value" id="dash-total">--</div><div class="card-sub" id="dash-total-sub">上次更新: --</div></div>
-        <div class="card"><div class="card-title">当前收益</div><div class="card-value" id="dash-profit">--</div><div class="card-sub" id="dash-profit-rate">收益率: --</div></div>
-        <div class="card"><div class="card-title">总体风险等级</div><div class="card-value" id="dash-risk">--</div><div class="card-sub" id="dash-risk-desc">--</div></div>
-        <div class="card"><div class="card-title">资产数量</div><div class="card-value" id="dash-count">--</div><div class="card-sub">覆盖股票 · 基金 · 贵金属 · 债券</div></div>
-      </div>
-
-      <div class="grid-2 mb-3">
-        <!-- Asset allocation pie chart -->
-        <div class="card">
-          <div class="card-title">资产配置</div>
-          <div class="chart-container"><canvas id="chart-allocation"></canvas></div>
-          <div id="allocation-legend" class="text-center text-sm text-muted mt-2"></div>
+      <section class="dashboard-hero">
+        <div>
+          <div class="eyebrow">本地优先 · 投资纪律工作台</div>
+          <h1>当前组合状态</h1>
+          <p class="hero-copy">先看资产、收益、风险，再决定是否行动或复盘。</p>
         </div>
-        <!-- AI advice summary -->
-        <div class="card">
-          <div class="card-title">AI 今日建议</div>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="navigate('assets'); setTimeout(()=>openAssetModal(),100);">新增资产档案</button>
+          <button class="btn btn-outline" onclick="navigate('ai-analysis')">生成 AI 分析</button>
+          <button class="btn btn-outline" onclick="navigate('review')">处理待复盘</button>
+        </div>
+      </section>
+
+      <section class="dashboard-metrics" id="dash-summary">
+        <div class="metric-card metric-primary">
+          <div class="metric-label">总投资资产</div>
+          <div class="metric-value" id="dash-total">--</div>
+          <div class="metric-sub" id="dash-total-sub">上次更新: --</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">当前收益</div>
+          <div class="metric-value" id="dash-profit">--</div>
+          <div class="metric-sub" id="dash-profit-rate">收益率: --</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">总体风险</div>
+          <div class="metric-value metric-risk" id="dash-risk">--</div>
+          <div class="metric-sub" id="dash-risk-desc">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">资产档案</div>
+          <div class="metric-value" id="dash-count">--</div>
+          <div class="metric-sub">股票 / 基金 / 贵金属 / 债券 / 现金</div>
+        </div>
+      </section>
+
+      <section class="dashboard-grid">
+        <div class="card dashboard-advice-card">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">AI 判断</div>
+              <h3>今日总体建议</h3>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="navigate('ai-analysis')">详细分析</button>
+          </div>
           <div id="dash-advice">
-            <div class="text-muted text-sm">暂无分析，请先生成 AI 分析</div>
-            <button class="btn btn-primary btn-sm mt-2" onclick="navigate('ai-analysis')">生成分析 →</button>
+            <div class="empty-copy">暂无分析，请先生成 AI 分析。</div>
+            <button class="btn btn-primary btn-sm mt-2" onclick="navigate('ai-analysis')">生成分析</button>
           </div>
         </div>
-      </div>
 
-      <!-- Recent decisions -->
-      <div class="card">
-        <div class="card-title">最近投资行动</div>
-        <div id="dash-recent-decisions"><div class="text-muted text-sm">暂无投资行动记录</div></div>
-      </div>
+        <div class="card dashboard-allocation-card">
+          <div class="section-head compact">
+            <div>
+              <div class="section-kicker">Allocation</div>
+              <h3>资产配置</h3>
+            </div>
+          </div>
+          <div class="chart-container"><canvas id="chart-allocation"></canvas></div>
+          <div id="allocation-legend" class="allocation-legend mt-2"></div>
+        </div>
+
+        <div class="card dashboard-trace-card">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">Trace</div>
+              <h3>最近投资行动</h3>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="navigate('actions')">查看 Trace</button>
+          </div>
+          <div id="dash-recent-decisions"><div class="empty-copy">暂无投资行动记录。</div></div>
+        </div>
+      </section>
     </div>
 
     <!-- ==================== ASSETS ==================== -->
     <div class="page" id="page-assets">
       <div class="asset-toolbar">
-        <button class="btn btn-primary" onclick="openAssetModal()">+ 新增资产档案</button>
+        <button class="btn btn-primary" onclick="openAssetModal()">新增资产档案</button>
+        <button class="btn btn-outline" onclick="openTagModal()">管理策略标签</button>
         <select class="asset-filter" id="asset-type-filter" onchange="loadAssets()" aria-label="按资产类型筛选">
           <option value="">全部类型</option>
           <option value="股票">股票</option>
@@ -452,12 +154,21 @@ tr:hover td { background: var(--surface2); }
         <div class="card-title">生成 AI 投资分析</div>
         <p class="text-sm text-muted mb-2">基于你的当前持仓、风险偏好和投资目标，AI 将生成资产配置分析、风险评估和行动建议。</p>
         <div class="form-inline">
-          <button class="btn btn-primary" onclick="generateAIAnalysis()" id="btn-ai-analyze">🤖 生成最新分析</button>
+          <button class="btn btn-primary" onclick="generateAIAnalysis()" id="btn-ai-analyze">生成最新分析</button>
+          <button class="btn btn-outline" onclick="generateAgentPortfolioAnalysis()" id="btn-agent-ai-analyze">Agent 分析</button>
         </div>
         <div id="ai-loading" class="loading-overlay" style="display:none;"><div class="loading"></div><p class="mt-2">AI 正在分析你的资产，请稍候...</p></div>
       </div>
       <div id="ai-analysis-results">
         <div class="text-center text-muted">点击上方按钮生成分析</div>
+      </div>
+      <div class="card mt-3">
+        <div class="card-title">追问 AI</div>
+        <div id="followup-history" class="text-sm text-muted mb-2">暂无追问记录</div>
+        <div class="form-group">
+          <textarea id="followup-question" rows="3" placeholder="例如：如果我更保守，当前组合应该优先看哪里？"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="askFollowUp()">追问</button>
       </div>
       <div class="card mt-3">
         <div class="card-title">历史 AI 建议</div>
@@ -473,7 +184,18 @@ tr:hover td { background: var(--surface2); }
         <div class="form-group">
           <textarea id="market-input" rows="4" placeholder="例如：央行宣布降准0.5个百分点，释放长期资金约1万亿元..."></textarea>
         </div>
-        <button class="btn btn-primary" onclick="analyzeMarket()">📰 分析对我资产的影响</button>
+        <div class="form-inline">
+          <button class="btn btn-primary" onclick="analyzeMarket()">分析影响</button>
+          <button class="btn btn-outline" onclick="analyzeMarketWithAgent()">Agent 分析</button>
+        </div>
+        <div class="form-group mt-3">
+          <label>公开网页链接</label>
+          <input type="url" id="market-url-input" placeholder="https://example.com/news">
+        </div>
+        <div class="form-inline">
+          <button class="btn btn-outline" onclick="analyzeMarketUrlWithAgent()">分析链接</button>
+          <span class="text-xs text-muted">未启用 search tool 时会提示改为粘贴正文。</span>
+        </div>
         <div id="market-loading" class="loading-overlay" style="display:none;"><div class="loading"></div><p class="mt-2">AI 正在分析...</p></div>
       </div>
       <div id="market-results"></div>
@@ -484,11 +206,28 @@ tr:hover td { background: var(--surface2); }
     </div>
 
     <!-- ==================== REVIEW ==================== -->
+    <div class="page" id="page-actions">
+      <div class="card mb-3">
+        <div class="card-title">投资行动 Trace</div>
+        <p class="text-sm text-muted mb-2">这里汇总由资产变动、AI 建议或手动记录沉淀的投资行动，用于后续复盘和长期记忆。</p>
+        <div class="form-inline">
+          <button class="btn btn-primary" onclick="navigate('assets')">记录资产变动</button>
+          <button class="btn btn-outline" onclick="navigate('review')">查看待复盘</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">行动列表</div>
+        <div id="actions-list"><div class="text-muted text-sm">暂无投资行动记录</div></div>
+      </div>
+    </div>
+
+    <!-- ==================== REVIEW ==================== -->
     <div class="page" id="page-review">
       <div class="card mb-3">
         <div class="card-title">待复盘事项</div>
         <div id="review-pending"><div class="text-muted text-sm">暂无待复盘事项</div></div>
       </div>
+      <div id="review-agent-draft"></div>
       <div class="card">
         <div class="card-title">历史复盘</div>
         <div id="review-history"><div class="text-muted text-sm">暂无复盘记录</div></div>
@@ -498,12 +237,29 @@ tr:hover td { background: var(--surface2); }
     <!-- ==================== MEMORY ==================== -->
     <div class="page" id="page-memory">
       <div class="warning-banner">
-        <span>💡</span> 长期记忆帮助 AI 更了解你的投资习惯。所有记忆在写入前均需你确认，数据仅保存在本地。
+        <span class="status-dot green"></span> 长期记忆帮助 AI 更了解你的投资习惯。所有记忆在写入前均需你确认，数据仅保存在本地。
+      </div>
+      <div class="card mb-3">
+        <div class="card-title">生成长期记忆候选</div>
+        <div class="form-group">
+          <textarea id="memory-source-text" rows="3" placeholder="粘贴一段复盘结论或投资经验，Agent 会整理为一条候选记忆"></textarea>
+        </div>
+        <button class="btn btn-outline" onclick="generateMemoryCandidate()">生成候选</button>
+        <div id="memory-agent-candidate"></div>
       </div>
       <div class="card">
         <div class="card-title">已确认的长期记忆</div>
         <div id="memory-list"><div class="text-muted text-sm">暂无长期记忆</div></div>
       </div>
+    </div>
+
+    <!-- ==================== AGENT TRACE ==================== -->
+    <div class="page" id="page-agent">
+      <div class="card mb-3">
+        <div class="card-title">Agent 运行记录</div>
+        <div id="agent-runs"><div class="text-muted text-sm">暂无 Agent 运行记录</div></div>
+      </div>
+      <div id="agent-detail"></div>
     </div>
 
     <!-- ==================== SETTINGS ==================== -->
@@ -533,7 +289,8 @@ tr:hover td { background: var(--surface2); }
           </div>
         </div>
         <div class="profile-actions">
-          <button class="btn btn-primary" onclick="saveProfile()">💾 保存画像</button>
+          <button class="btn btn-primary" onclick="saveProfile()">保存画像</button>
+          <button class="btn btn-outline" onclick="openOnboardingAgain()">重新打开新手引导</button>
           <span id="profile-saved" class="text-sm" style="color:var(--success);display:none;">✓ 已保存</span>
         </div>
       </div>
@@ -582,7 +339,7 @@ tr:hover td { background: var(--surface2); }
         </div>
         <div class="ai-config-actions">
           <button class="btn btn-outline btn-sm" onclick="newAIConfigForm()">新增 API</button>
-          <button class="btn btn-primary" onclick="saveAIConfig()">💾 保存配置</button>
+          <button class="btn btn-primary" onclick="saveAIConfig()">保存配置</button>
           <button class="btn btn-outline btn-sm" onclick="activateSelectedAIConfig()">启用当前</button>
           <button class="btn btn-danger btn-sm" onclick="deleteSelectedAIConfig()">删除当前</button>
           <button class="btn btn-outline btn-sm" onclick="testAIConnection()">测试连接</button>
@@ -591,11 +348,25 @@ tr:hover td { background: var(--surface2); }
         <div id="ai-test-result" class="mt-2 text-sm"></div>
       </div>
 
+      <div class="card mb-3">
+        <div class="card-title">风险提醒</div>
+        <div class="profile-grid">
+          <label class="text-sm"><input type="checkbox" id="risk-high-education"> 高风险教育</label>
+          <label class="text-sm"><input type="checkbox" id="risk-detailed"> 详细风险解释</label>
+          <label class="text-sm"><input type="checkbox" id="risk-concentration"> 资产集中度提醒</label>
+          <label class="text-sm"><input type="checkbox" id="risk-market"> 市场风险提醒</label>
+        </div>
+        <div class="profile-actions">
+          <button class="btn btn-primary" onclick="saveRiskSettings()">保存风险设置</button>
+          <span class="text-xs text-muted">风险提示和免责声明始终保留，不可关闭。</span>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title">数据管理</div>
         <div class="btn-group">
-          <button class="btn btn-outline" onclick="showToast('数据导出功能需要在后端实现','warning')">📤 导出数据</button>
-          <button class="btn btn-outline" onclick="showToast('数据导入功能需要在后端实现','warning')">📥 导入数据</button>
+          <button class="btn btn-outline" onclick="exportData()">导出数据</button>
+          <button class="btn btn-outline" onclick="showToast('数据导入将在备份恢复阶段开放','warning')">导入数据</button>
         </div>
         <p class="text-xs text-muted mt-2" style="font-size:0.8rem;">所有数据默认保存在本地 SQLite 数据库中，不会上传至云端。</p>
       </div>
@@ -642,7 +413,7 @@ tr:hover td { background: var(--surface2); }
       </div>
       <div class="form-group">
         <label>策略标签</label>
-        <select id="asset-strategy">
+        <select id="asset-strategy" multiple size="5">
           <option value="长期核心">长期核心</option>
           <option value="短期机会">短期机会</option>
           <option value="避险资产">避险资产</option>
@@ -658,6 +429,77 @@ tr:hover td { background: var(--surface2); }
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('asset-modal')">取消</button>
       <button class="btn btn-primary" onclick="saveAsset()">保存档案</button>
+    </div>
+  </div>
+</div>
+
+<!-- Onboarding Modal -->
+<div class="modal-overlay" id="onboarding-modal">
+  <div class="modal" style="width:720px;">
+    <h3>首次使用设置</h3>
+    <p class="text-sm text-muted mb-2">先完成基础画像，再录入第一项资产，之后就可以生成第一次 AI 分析。</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>风险偏好</label>
+        <select id="onboard-risk"><option value="保守">保守</option><option value="稳健" selected>稳健</option><option value="平衡">平衡</option><option value="积极">积极</option><option value="激进">激进</option></select>
+      </div>
+      <div class="form-group">
+        <label>投资目标</label>
+        <select id="onboard-goal"><option value="资产保值">资产保值</option><option value="稳健增长" selected>稳健增长</option><option value="积极增长">积极增长</option><option value="最大化收益">最大化收益</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>投资期限</label>
+        <select id="onboard-term"><option value="短期 (1年以内)">短期 (1年以内)</option><option value="中期 (1-3年)" selected>中期 (1-3年)</option><option value="长期 (3年以上)">长期 (3年以上)</option></select>
+      </div>
+      <div class="form-group">
+        <label>投资经验</label>
+        <select id="onboard-exp"><option value="新手">新手</option><option value="有一定经验" selected>有一定经验</option><option value="经验丰富">经验丰富</option></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>既定满仓上限（元，可选）</label>
+      <input type="number" id="onboard-full-position-limit" min="0" step="0.01" placeholder="例如：100000">
+    </div>
+    <div class="warning-banner">
+      <span>💼</span> 你不需要一次性填完所有信息。先录入主要资产，后续可以逐步补充。
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="finishOnboarding('skip')">稍后再说</button>
+      <button class="btn btn-primary" onclick="finishOnboarding('asset')">保存并录入第一项资产</button>
+      <button class="btn btn-outline" onclick="finishOnboarding('analysis')">保存并去 AI 分析</button>
+    </div>
+  </div>
+</div>
+
+<!-- Strategy Tag Modal -->
+<div class="modal-overlay" id="tag-modal">
+  <div class="modal">
+    <h3>策略标签管理</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>标签名称</label>
+        <input id="tag-name" placeholder="例如：定投资产">
+      </div>
+      <div class="form-group">
+        <label>标签类型</label>
+        <select id="tag-type">
+          <option value="策略">策略</option>
+          <option value="风险">风险</option>
+          <option value="资产属性">资产属性</option>
+          <option value="状态">状态</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>说明</label>
+      <input id="tag-desc" placeholder="可选">
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="createTag()">新增标签</button>
+    <div id="tag-list" class="mt-3"><div class="text-muted text-sm">暂无标签</div></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('tag-modal')">关闭</button>
     </div>
   </div>
 </div>
@@ -687,7 +529,7 @@ tr:hover td { background: var(--surface2); }
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;">
       <div class="card-title" style="margin-bottom:0;">资产变动记录</div>
-      <button class="btn btn-primary btn-sm" onclick="openTransactionModalFromDetail()">+ 记录变动</button>
+      <button class="btn btn-primary btn-sm" onclick="openTransactionModalFromDetail()">记录变动</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -707,6 +549,14 @@ tr:hover td { background: var(--surface2); }
   <div class="modal">
     <h3 id="transaction-modal-title">记录资产变动</h3>
     <input type="hidden" id="txn-asset-id">
+    <div class="form-group" id="txn-asset-selector-group" style="display:none;">
+      <label>选择资产 *</label>
+      <select id="txn-asset-selector"><option value="">-- 请选择 --</option></select>
+    </div>
+    <div class="form-group">
+      <label>关联 AI 建议</label>
+      <select id="txn-advice-id"><option value="">(无关联)</option></select>
+    </div>
     <div class="form-row">
       <div class="form-group">
         <label>变动类型 *</label>
@@ -755,9 +605,56 @@ tr:hover td { background: var(--surface2); }
   <div class="modal">
     <h3>复盘投资行动</h3>
     <input type="hidden" id="review-decision-id">
+    <div id="review-advice-ref" style="display:none;margin-bottom:12px;padding:8px 12px;background:var(--primary-light);border-radius:6px;font-size:0.85rem;">
+      <span class="status-dot green"></span> 关联 AI 建议：<span id="review-advice-label" style="font-weight:500;"></span>
+    </div>
     <div class="form-group">
       <label>复盘结论</label>
       <textarea id="review-conclusion" rows="3" placeholder="这个投资行动的结果如何？是否符合预期？"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>后续收益（元）</label>
+        <input type="number" id="review-result-profit" step="0.01" placeholder="例如：1200 / -500">
+      </div>
+      <div class="form-group">
+        <label>是否盈利？</label>
+        <select id="review-profitable">
+          <option value="">未判断</option>
+          <option value="盈利">盈利</option>
+          <option value="亏损">亏损</option>
+          <option value="持平">持平</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>是否符合原策略？</label>
+        <select id="review-strategy">
+          <option value="">未判断</option>
+          <option value="符合">符合</option>
+          <option value="部分符合">部分符合</option>
+          <option value="不符合">不符合</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>是否情绪化交易？</label>
+        <select id="review-emotion">
+          <option value="">未判断</option>
+          <option value="否">否</option>
+          <option value="轻微">轻微</option>
+          <option value="明显">明显</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>风险收益是否匹配？</label>
+      <select id="review-risk-reward">
+        <option value="">未判断</option>
+        <option value="匹配">匹配</option>
+        <option value="部分匹配">部分匹配</option>
+        <option value="不匹配">不匹配</option>
+      </select>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -787,835 +684,5 @@ tr:hover td { background: var(--surface2); }
 <!-- Toast container -->
 <div class="toast-container" id="toast-container"></div>
 
-<script>
-// ===== State =====
-const API_BASE = '/api';
-let assets = [];
-let reviews = [];
-let aiHistory = [];
-let aiConfigs = [];
-let marketHistory = [];
-let memories = [];
-let allocationChart = null;
-let currentAssetDetailId = null;
-let currentTransactionAsset = null;
-let assetViewMode = localStorage.getItem('assetViewMode') || 'table';
-
-// ===== Navigation =====
-function navigate(page) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById(`page-${page}`).classList.add('active');
-  document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
-  const titles = { dashboard:'📊 仪表盘', assets:'💼 资产管理', 'ai-analysis':'🤖 AI 分析',
-    market:'📰 市场信息', review:'🔄 复盘', memory:'🧠 长期记忆', settings:'⚙️ 设置' };
-  document.getElementById('page-title').textContent = titles[page] || page;
-  // Refresh data on navigation
-  if (page === 'dashboard') loadDashboard();
-  else if (page === 'assets') loadAssets();
-  else if (page === 'ai-analysis') loadAIHistory();
-  else if (page === 'review') loadReviews();
-  else if (page === 'memory') loadMemories();
-  else if (page === 'market') loadMarketHistory();
-}
-document.querySelectorAll('.nav-item').forEach(el => {
-  el.addEventListener('click', () => navigate(el.dataset.page));
-});
-
-// ===== Toast =====
-function showToast(msg, type='success') {
-  const c = document.getElementById('toast-container');
-  const t = document.createElement('div'); t.className = `toast ${type}`;
-  const icons = { success:'✅', error:'❌', warning:'⚠️' };
-  t.innerHTML = `${icons[type]||'ℹ️'} ${msg}`;
-  c.appendChild(t);
-  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity 0.3s'; setTimeout(()=>t.remove(),300); }, 3000);
-}
-
-// ===== Modal helpers =====
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-document.querySelectorAll('.modal-overlay').forEach(el => {
-  el.addEventListener('click', (e) => { if(e.target === el) el.classList.remove('open'); });
-});
-
-// ===== Date =====
-function fmtDate(d) {
-  const dt = d ? new Date(d) : new Date();
-  return dt.toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'short' });
-}
-function todayStr() { return new Date().toISOString().slice(0,10); }
-document.getElementById('header-date').textContent = fmtDate();
-
-// ===== Format helpers =====
-function fmtMoney(v) { return `¥${(v||0).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2})}`; }
-function fmtPct(v) { const n = parseFloat(v)||0; return `${n>=0?'+':''}${n.toFixed(2)}%`; }
-function numOrNull(value) { const n = parseFloat(value); return Number.isFinite(n) ? n : null; }
-function parseAssetChange(raw) {
-  const text = String(raw || '').trim().replace(/,/g, '');
-  if (!text) return null;
-  const n = Number(text);
-  if (!Number.isFinite(n) || n === 0) return null;
-  return {
-    signedAmount: n,
-    amount: Math.abs(n),
-    type: n < 0 ? '减仓 / 卖出' : '加仓 / 买入'
-  };
-}
-function assetTypeTag(type) {
-  const map = { '股票':'tag-stock', '基金':'tag-fund', '贵金属':'tag-metal', '债券':'tag-bond', '债券/债权':'tag-bond', '现金':'tag-cash' };
-  return `<span class="tag ${map[type]||'tag-cash'}">${type}</span>`;
-}
-function riskTag(level) {
-  const map = { '低':'tag-risk-low', '中低':'tag-risk-low', '中':'tag-risk-mid', '中高':'tag-risk-mid', '高':'tag-risk-high' };
-  return `<span class="tag ${map[level]||'tag-risk-mid'}">${level}</span>`;
-}
-function isIncreaseType(type) { return ['买入', '加仓', '加仓 / 买入'].includes(type); }
-function isDecreaseType(type) { return ['卖出', '减仓', '减仓 / 卖出'].includes(type); }
-function transactionTypeClass(type) {
-  if (isIncreaseType(type)) return 'tag-profit';
-  if (isDecreaseType(type)) return 'tag-loss';
-  return '';
-}
-function setAssetView(view) {
-  assetViewMode = view === 'card' ? 'card' : 'table';
-  localStorage.setItem('assetViewMode', assetViewMode);
-  const tableView = document.getElementById('asset-table-view');
-  const cardView = document.getElementById('asset-card-view');
-  const tableBtn = document.getElementById('asset-view-table-btn');
-  const cardBtn = document.getElementById('asset-view-card-btn');
-  if (!tableView || !cardView) return;
-  tableView.style.display = assetViewMode === 'table' ? 'block' : 'none';
-  cardView.style.display = assetViewMode === 'card' ? 'grid' : 'none';
-  tableBtn?.classList.toggle('active', assetViewMode === 'table');
-  cardBtn?.classList.toggle('active', assetViewMode === 'card');
-}
-function renderAssetCards(emptyText = '暂无资产档案，点击「新增资产档案」添加') {
-  const el = document.getElementById('asset-card-view');
-  if (!el) return;
-  if (assets.length === 0) {
-    el.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><div class="icon">💼</div><p>${emptyText}</p></div>`;
-    return;
-  }
-  el.innerHTML = assets.map(a => {
-    const currentValue = a.current_value || 0;
-    const cost = a.cost_basis || 0;
-    const profit = a.current_profit ?? (currentValue - cost);
-    const profitRate = a.profit_rate ?? (cost > 0 ? (profit / cost) * 100 : 0);
-    const maxValue = Math.max(currentValue, cost, 1);
-    const valueWidth = Math.max(2, Math.min(100, (currentValue / maxValue) * 100));
-    const costWidth = Math.max(2, Math.min(100, (cost / maxValue) * 100));
-    const profitWidth = profit === 0 ? 4 : Math.max(8, Math.min(100, Math.abs(profitRate || 0)));
-    const profitColor = profit >= 0 ? 'var(--success)' : 'var(--danger)';
-    return `
-      <div class="asset-card">
-        <div class="asset-card-header">
-          <div>
-            <div class="asset-card-title">${a.asset_name}</div>
-            <div class="asset-card-meta">
-              ${assetTypeTag(a.asset_type)}
-              <span class="tag" style="background:#f1f5f9;color:#475569;">${a.strategy_tags || '未标记'}</span>
-            </div>
-          </div>
-          <span class="tag" style="background:#f1f5f9;color:#475569;">${a.status || '持有中'}</span>
-        </div>
-
-        <div class="asset-card-profit">
-          <div>
-            <span>当前收益</span>
-            <strong class="${profit >= 0 ? 'tag-profit' : 'tag-loss'}">${profit >= 0 ? '+' : ''}${fmtMoney(profit)}</strong>
-          </div>
-          <div style="text-align:right;">
-            <span>收益率</span>
-            <strong class="${profitRate >= 0 ? 'tag-profit' : 'tag-loss'}" style="font-size:1.05rem;">${cost > 0 ? fmtPct(profitRate) : '--'}</strong>
-          </div>
-        </div>
-
-        <div class="asset-profit-strip" title="收益强度">
-          <span style="width:${profitWidth}%;background:${profitColor};"></span>
-        </div>
-
-        <div class="asset-compare">
-          <div class="asset-compare-row">
-            <span>市值</span>
-            <div class="asset-compare-track"><div class="asset-compare-fill" style="width:${valueWidth}%;background:var(--primary);"></div></div>
-            <strong>${fmtMoney(currentValue)}</strong>
-          </div>
-          <div class="asset-compare-row">
-            <span>总投资</span>
-            <div class="asset-compare-track"><div class="asset-compare-fill" style="width:${costWidth}%;background:var(--text-muted);"></div></div>
-            <strong>${cost > 0 ? fmtMoney(cost) : '--'}</strong>
-          </div>
-        </div>
-
-        <div class="text-sm text-muted">${a.holding_reason ? a.holding_reason.slice(0, 44) : '暂无持有原因'}${a.holding_reason && a.holding_reason.length > 44 ? '...' : ''}</div>
-        <div class="asset-card-actions">
-          <button class="btn btn-outline btn-sm" onclick="openAssetDetail(${a.id})">查看档案</button>
-          <button class="btn btn-primary btn-sm" onclick="openTransactionModal(${a.id})">记录变动</button>
-          <span class="text-sm text-muted" style="align-self:center;">${a.transaction_count || 0} 条变动</span>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-// ==================== API CALLS ====================
-async function api(method, path, body) {
-  const opts = { method, headers: { 'Content-Type':'application/json' } };
-  if (body) opts.body = JSON.stringify(body);
-  try {
-    const res = await fetch(`${API_BASE}${path}`, opts);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || data.message || '请求失败');
-    return data;
-  } catch(e) {
-    if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
-      throw new Error('无法连接到后端服务，请确认后端已启动 (python main.py)');
-    }
-    throw e;
-  }
-}
-
-// ==================== DASHBOARD ====================
-async function loadDashboard() {
-  try {
-    const data = await api('GET', '/assets/overview');
-    document.getElementById('dash-total').textContent = fmtMoney(data.total_value);
-    document.getElementById('dash-total-sub').textContent = `上次更新: ${fmtDate(data.last_updated)}`;
-    document.getElementById('dash-profit').textContent = fmtMoney(data.total_profit);
-    document.getElementById('dash-profit').className = 'card-value ' + ((data.total_profit||0) >= 0 ? '' : 'tag-loss');
-    document.getElementById('dash-profit-rate').textContent = `收益率: ${fmtPct(data.profit_rate)}`;
-    document.getElementById('dash-risk').innerHTML = riskTag(data.risk_level || '中');
-    document.getElementById('dash-risk-desc').textContent = data.risk_description || '暂无评估';
-    document.getElementById('dash-count').textContent = data.asset_count || 0;
-
-    // Allocation chart
-    if (allocationChart) allocationChart.destroy();
-    const alloc = data.allocation || {};
-    const labels = Object.keys(alloc); const values = Object.values(alloc);
-    const colors = ['#2563eb','#7c3aed','#f59e0b','#10b981','#94a3b8'];
-    if (labels.length > 0) {
-      const ctx = document.getElementById('chart-allocation').getContext('2d');
-      allocationChart = new Chart(ctx, {
-        type: 'doughnut',
-        data: { labels, datasets: [{ data: values, backgroundColor: colors.slice(0,labels.length), borderWidth: 2, borderColor: '#fff' }] },
-        options: { responsive: true, plugins: { legend: { display: false } } }
-      });
-      document.getElementById('allocation-legend').innerHTML = labels.map((l,i) =>
-        `<span style="display:inline-block;margin:0 8px;"><span style="color:${colors[i%colors.length]};font-weight:700;">●</span> ${l} ${values[i].toFixed(1)}%</span>`
-      ).join('');
-    } else {
-      document.getElementById('allocation-legend').textContent = '暂无资产数据';
-    }
-
-    // AI Advice
-    const adviceEl = document.getElementById('dash-advice');
-    if (data.latest_advice) {
-      adviceEl.innerHTML = `
-        <div class="advice-card">
-          <div class="advice-header"><span class="icon">🤖</span> AI 总体判断</div>
-          <div class="advice-text">${data.latest_advice.summary || data.latest_advice.advice || ''}</div>
-          <div class="advice-meta"><span>${fmtDate(data.latest_advice.created_at)}</span></div>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="navigate('ai-analysis')">查看详细分析 →</button>`;
-    } else {
-      adviceEl.innerHTML = `<div class="text-muted text-sm">暂无分析，请先生成 AI 分析</div>
-        <button class="btn btn-primary btn-sm mt-2" onclick="navigate('ai-analysis')">生成分析 →</button>`;
-    }
-
-    // Recent decisions
-    const decEl = document.getElementById('dash-recent-decisions');
-    if (data.recent_decisions && data.recent_decisions.length > 0) {
-      decEl.innerHTML = data.recent_decisions.slice(0,5).map(d => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.9rem;">
-          <span><span class="tag ${transactionTypeClass(d.decision_type)}">${d.decision_type}</span>
-          ${d.asset_name||''}</span>
-          <span class="text-muted text-sm">${fmtDate(d.decision_time)}</span>
-        </div>`).join('');
-    } else {
-      decEl.innerHTML = '<div class="text-muted text-sm">暂无投资行动记录</div>';
-    }
-  } catch(e) {
-    document.getElementById('dash-total').textContent = '--';
-    document.getElementById('dash-total-sub').textContent = e.message;
-  }
-}
-
-// ==================== ASSETS ====================
-async function loadAssets() {
-  try {
-    const filterType = document.getElementById('asset-type-filter')?.value || '';
-    const path = filterType ? `/assets?asset_type=${encodeURIComponent(filterType)}` : '/assets';
-    const emptyText = filterType ? `暂无「${filterType}」类型资产` : '暂无资产档案，点击「新增资产档案」添加';
-    assets = await api('GET', path) || [];
-    const tbody = document.getElementById('asset-table-body');
-    if (assets.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${emptyText}</td></tr>`;
-      renderAssetCards(emptyText);
-      setAssetView(assetViewMode);
-      return;
-    }
-    tbody.innerHTML = assets.map(a => {
-      const profit = a.current_profit ?? ((a.current_value||0) - (a.cost_basis||0));
-      const profitRate = a.profit_rate ?? (a.cost_basis > 0 ? ((profit / a.cost_basis) * 100) : 0);
-      return `<tr>
-        <td>
-          <button class="btn btn-outline btn-sm" style="padding:4px 8px;margin-right:8px;" onclick="openAssetDetail(${a.id})">档案</button>
-          <strong>${a.asset_name}</strong>
-          <div class="text-muted text-sm">${a.holding_reason ? a.holding_reason.slice(0,28) : '暂无持有原因'}</div>
-        </td>
-        <td>${assetTypeTag(a.asset_type)}</td>
-        <td>${fmtMoney(a.current_value)}</td>
-        <td>${a.cost_basis ? fmtMoney(a.cost_basis) : '<span class="text-muted">--</span>'}</td>
-        <td class="${profit>=0?'tag-profit':'tag-loss'}">${profit>=0?'+':''}${fmtMoney(profit)}</td>
-        <td class="${profitRate>=0?'tag-profit':'tag-loss'}">${fmtPct(profitRate)}</td>
-        <td>
-          <span class="tag" style="background:#f1f5f9;color:#475569;">${a.status || '持有中'}</span>
-          <div class="text-muted text-sm">${a.transaction_count || 0} 条变动</div>
-        </td>
-        <td>
-          <button class="btn btn-primary btn-sm" onclick="openTransactionModal(${a.id})">记录变动</button>
-          <button class="btn btn-outline btn-sm" onclick="editAsset(${a.id})">编辑档案</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteAsset(${a.id})">删除</button>
-        </td>
-      </tr>`;
-    }).join('');
-    renderAssetCards();
-    setAssetView(assetViewMode);
-  } catch(e) {
-    document.getElementById('asset-table-body').innerHTML = `<tr><td colspan="8" class="text-center text-muted">${e.message}</td></tr>`;
-    document.getElementById('asset-card-view').innerHTML = `<div class="card" style="grid-column:1/-1;"><p class="text-sm text-muted">${e.message}</p></div>`;
-    setAssetView(assetViewMode);
-  }
-}
-
-function openAssetModal(data) {
-  document.getElementById('asset-edit-id').value = data?.id || '';
-  document.getElementById('asset-modal-title').textContent = data ? '编辑资产档案' : '新增资产档案';
-  document.getElementById('asset-value-label').textContent = data ? '当前市值 (元) *' : '资产变更 *';
-  document.getElementById('asset-name').value = data?.asset_name || '';
-  document.getElementById('asset-type').value = data?.asset_type || '基金';
-  document.getElementById('asset-value').value = data?.current_value || '';
-  document.getElementById('asset-date').value = todayStr();
-  document.getElementById('asset-profit').value = data?.current_profit || '';
-  document.getElementById('asset-strategy').value = data?.strategy_tags || '长期核心';
-  document.getElementById('asset-reason').value = data?.holding_reason || '';
-  openModal('asset-modal');
-}
-
-function editAsset(id) {
-  const a = assets.find(x => x.id === id);
-  if (a) openAssetModal(a);
-}
-
-async function saveAsset() {
-  const id = document.getElementById('asset-edit-id').value;
-  const profit = numOrNull(document.getElementById('asset-profit').value);
-  const rawAssetValue = document.getElementById('asset-value').value;
-  const change = parseAssetChange(rawAssetValue);
-  const data = {
-    asset_name: document.getElementById('asset-name').value.trim(),
-    asset_type: document.getElementById('asset-type').value,
-    current_value: 0,
-    cost_basis: null,
-    current_profit: profit,
-    strategy_tags: document.getElementById('asset-strategy').value,
-    holding_reason: document.getElementById('asset-reason').value.trim()
-  };
-  if (!data.asset_name) { showToast('请输入资产名称', 'error'); return; }
-
-  if (id) {
-    const currentValue = numOrNull(rawAssetValue);
-    if (currentValue == null || currentValue < 0) { showToast('请输入有效的当前市值', 'error'); return; }
-    data.current_value = currentValue;
-  } else {
-    if (!change) { showToast('请输入有效的资产变更金额', 'error'); return; }
-    data.initial_change_type = change.type;
-    data.initial_change_amount = change.amount;
-    data.initial_change_date = document.getElementById('asset-date').value || todayStr();
-    data.cost_basis = isIncreaseType(change.type) ? change.amount : 0;
-    data.current_value = isIncreaseType(change.type) ? change.amount + (profit || 0) : 0;
-    data.current_profit = profit ?? (data.current_value - (data.cost_basis || 0));
-  }
-
-  try {
-    if (id) {
-      await api('PUT', `/assets/${id}`, data);
-      showToast('资产档案已更新');
-    } else {
-      await api('POST', '/assets', data);
-      showToast('资产档案已添加，并生成初始建档记录');
-    }
-    closeModal('asset-modal');
-    loadAssets();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function deleteAsset(id) {
-  if (!confirm('确定要删除该资产档案吗？档案内的资产变动记录也会被删除。')) return;
-  try {
-    await api('DELETE', `/assets/${id}`);
-    showToast('资产档案已删除');
-    loadAssets();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function openAssetDetail(id) {
-  try {
-    const data = await api('GET', `/assets/${id}`);
-    currentAssetDetailId = id;
-    const a = data.asset;
-    document.getElementById('asset-detail-id').value = id;
-    document.getElementById('asset-detail-title').textContent = a.asset_name;
-    document.getElementById('asset-detail-meta').innerHTML =
-      `${assetTypeTag(a.asset_type)} <span class="tag" style="background:#f1f5f9;color:#475569;margin-left:6px;">${a.strategy_tags || '--'}</span>
-       <span style="margin-left:8px;">${a.status || '持有中'}</span>
-       <span style="margin-left:8px;">更新于 ${fmtDate(a.updated_at)}</span>`;
-    document.getElementById('detail-value').textContent = fmtMoney(a.current_value);
-    document.getElementById('detail-cost').textContent = a.cost_basis ? fmtMoney(a.cost_basis) : '--';
-    const profit = a.current_profit ?? ((a.current_value || 0) - (a.cost_basis || 0));
-    document.getElementById('detail-profit').textContent = `${profit >= 0 ? '+' : ''}${fmtMoney(profit)}`;
-    document.getElementById('detail-profit').className = `card-value ${profit >= 0 ? 'tag-profit' : 'tag-loss'}`;
-    document.getElementById('detail-rate').textContent = fmtPct(a.profit_rate);
-    document.getElementById('detail-rate').className = `card-value ${a.profit_rate >= 0 ? 'tag-profit' : 'tag-loss'}`;
-
-    const rows = data.transactions || [];
-    const tbody = document.getElementById('asset-transaction-body');
-    if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">暂无变动记录</td></tr>';
-    } else {
-      tbody.innerHTML = rows.map(t => {
-        const valueDiff = (t.value_after || 0) - (t.value_before || 0);
-        const costDiff = (t.cost_after ?? 0) - (t.cost_before ?? 0);
-        return `<tr>
-          <td class="text-sm">${fmtDate(t.change_date)}</td>
-          <td><span class="tag ${transactionTypeClass(t.change_type)}">${t.change_type}</span></td>
-          <td>${t.amount ? fmtMoney(t.amount) : '--'}</td>
-          <td class="${valueDiff>=0?'tag-profit':'tag-loss'}">${valueDiff>=0?'+':''}${fmtMoney(valueDiff)}<div class="text-muted text-sm">${fmtMoney(t.value_before)} → ${fmtMoney(t.value_after)}</div></td>
-          <td>${t.cost_after != null ? `${costDiff>=0?'+':''}${fmtMoney(costDiff)}<div class="text-muted text-sm">${t.cost_before != null ? fmtMoney(t.cost_before) : '--'} → ${fmtMoney(t.cost_after)}</div>` : '--'}</td>
-          <td class="text-sm text-muted">${t.note || '--'}</td>
-        </tr>`;
-      }).join('');
-    }
-    openModal('asset-detail-modal');
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-function openTransactionModalFromDetail() {
-  const id = document.getElementById('asset-detail-id').value;
-  if (id) openTransactionModal(parseInt(id, 10));
-}
-
-async function openTransactionModal(assetId) {
-  let asset = assets.find(x => x.id === assetId);
-  if (!asset) {
-    try {
-      const detail = await api('GET', `/assets/${assetId}`);
-      asset = detail.asset;
-    } catch(e) {
-      showToast(e.message, 'error');
-      return;
-    }
-  }
-  currentTransactionAsset = asset;
-  document.getElementById('txn-asset-id').value = assetId;
-  document.getElementById('transaction-modal-title').textContent = `记录变动：${asset.asset_name}`;
-  document.getElementById('txn-type').value = '加仓 / 买入';
-  document.getElementById('txn-date').value = todayStr();
-  document.getElementById('txn-amount').value = '';
-  document.getElementById('txn-value-after').value = asset.current_value ?? '';
-  document.getElementById('txn-cost-after').value = asset.cost_basis ?? 0;
-  document.getElementById('txn-profit-after').value = asset.current_profit ?? '';
-  document.getElementById('txn-note').value = '';
-  updateTransactionDerivedFields();
-  openModal('transaction-modal');
-}
-
-function updateTransactionDerivedFields() {
-  const costEl = document.getElementById('txn-cost-after');
-  if (!costEl || !currentTransactionAsset) return;
-  const type = document.getElementById('txn-type').value;
-  const amount = numOrNull(document.getElementById('txn-amount').value) || 0;
-  const baseCost = currentTransactionAsset.cost_basis || 0;
-  let nextCost = baseCost;
-  if (isIncreaseType(type)) nextCost = baseCost + amount;
-  else if (isDecreaseType(type)) nextCost = Math.max(0, baseCost - amount);
-  costEl.value = nextCost.toFixed(2);
-}
-
-async function saveTransaction() {
-  const assetId = parseInt(document.getElementById('txn-asset-id').value, 10);
-  updateTransactionDerivedFields();
-  const data = {
-    change_type: document.getElementById('txn-type').value,
-    amount: numOrNull(document.getElementById('txn-amount').value),
-    value_after: numOrNull(document.getElementById('txn-value-after').value),
-    cost_after: numOrNull(document.getElementById('txn-cost-after').value),
-    profit_after: numOrNull(document.getElementById('txn-profit-after').value),
-    change_date: document.getElementById('txn-date').value || todayStr(),
-    note: document.getElementById('txn-note').value.trim()
-  };
-  if (!assetId) { showToast('缺少资产档案', 'error'); return; }
-  if ((isIncreaseType(data.change_type) || isDecreaseType(data.change_type)) && (data.amount == null || data.amount <= 0)) {
-    showToast('请输入有效的变动金额', 'error');
-    return;
-  }
-  if (data.value_after == null || data.value_after < 0) { showToast('请输入有效的当前市值', 'error'); return; }
-  try {
-    await api('POST', `/assets/${assetId}/transactions`, data);
-    showToast('资产变动已记录');
-    closeModal('transaction-modal');
-    await loadAssets();
-    if (currentAssetDetailId === assetId) await openAssetDetail(assetId);
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-// ==================== AI ANALYSIS ====================
-async function generateAIAnalysis() {
-  const btn = document.getElementById('btn-ai-analyze');
-  const loading = document.getElementById('ai-loading');
-  btn.disabled = true; btn.innerHTML = '⏳ 生成中...';
-  loading.style.display = 'block';
-  document.getElementById('ai-analysis-results').innerHTML = '';
-  try {
-    const result = await api('POST', '/ai/analyze');
-    showToast('AI 分析完成');
-    renderAIAnalysis(result);
-  } catch(e) {
-    document.getElementById('ai-analysis-results').innerHTML =
-      `<div class="card" style="border-left:4px solid var(--danger);"><p class="text-sm">${e.message}</p></div>`;
-    showToast(e.message, 'error');
-  }
-  btn.disabled = false; btn.innerHTML = '🤖 生成最新分析';
-  loading.style.display = 'none';
-  loadAIHistory();
-}
-
-function renderAIAnalysis(data) {
-  const el = document.getElementById('ai-analysis-results');
-  if (!data) { el.innerHTML = '<div class="text-center text-muted">分析结果为空</div>'; return; }
-  const actionTag = data.suggested_action ? `<span class="tag" style="background:#dbeafe;color:#1d4ed8;">${data.suggested_action}</span>` : '';
-  const riskLevelTag = data.risk_level ? riskTag(data.risk_level) : '';
-  el.innerHTML = `
-    <div class="advice-card">
-      <div class="advice-header"><span class="icon">📋</span> <strong>AI 资产配置分析</strong> ${actionTag} ${riskLevelTag}</div>
-      <div class="advice-text">${(data.analysis || data.summary || '已完成分析').replace(/\n/g, '<br>')}</div>
-      <div class="advice-meta"><span>${data.created_at ? fmtDate(data.created_at) : fmtDate()}</span></div>
-    </div>
-    ${data.advice ? `
-    <div class="advice-card" style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#a7f3d0;">
-      <div class="advice-header"><span class="icon">💡</span> <strong>AI 行动建议</strong></div>
-      <div class="advice-text">${data.advice.replace(/\n/g, '<br>')}</div>
-    </div>` : ''}
-    ${data.risks ? `
-    <div class="advice-card" style="background:linear-gradient(135deg,#fef2f2,#fee2e2);border-color:#fecaca;">
-      <div class="advice-header"><span class="icon">⚠️</span> <strong>风险提示</strong></div>
-      <div class="advice-text">${data.risks.replace(/\n/g, '<br>')}</div>
-    </div>` : ''}
-    <div class="warning-banner mt-2"><span>⚠️</span> AI 分析仅供参考，不构成任何投资建议。投资有风险，决策需谨慎。</div>`;
-}
-
-async function loadAIHistory() {
-  try {
-    aiHistory = await api('GET', '/ai/history') || [];
-    const el = document.getElementById('ai-history');
-    if (aiHistory.length === 0) { el.innerHTML = '<div class="text-muted text-sm">暂无历史建议</div>'; return; }
-    el.innerHTML = aiHistory.slice(0,10).map(a => `
-      <div style="padding:12px 0;border-bottom:1px solid var(--border);">
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
-          ${a.suggested_action ? `<span class="tag" style="background:#dbeafe;color:#1d4ed8;">${a.suggested_action}</span>` : ''}
-          ${a.risk_level ? riskTag(a.risk_level) : ''}
-        </div>
-        <div class="text-sm" style="line-height:1.5;">${(a.summary || a.advice || '(无摘要)').slice(0,120)}${(a.summary||'').length>120?'...':''}</div>
-        <div class="text-muted text-sm mt-1">${fmtDate(a.created_at)}</div>
-      </div>`).join('');
-  } catch(e) { /* ignore */ }
-}
-
-// ==================== MARKET INFO ====================
-async function analyzeMarket() {
-  const text = document.getElementById('market-input').value.trim();
-  if (!text) { showToast('请输入市场信息', 'error'); return; }
-  document.getElementById('market-loading').style.display = 'block';
-  document.getElementById('market-results').innerHTML = '';
-  try {
-    const result = await api('POST', '/market/analyze', { content: text });
-    showToast('分析完成');
-    document.getElementById('market-results').innerHTML = `
-      <div class="advice-card">
-        <div class="advice-header"><span class="icon">📊</span> <strong>市场信息分析</strong></div>
-        <div class="advice-text">${result.analysis.replace(/\n/g, '<br>')}</div>
-      </div>
-      ${result.risks ? `<div class="advice-card" style="background:#fef2f2;border-color:#fecaca;">
-        <div class="advice-header"><span class="icon">⚠️</span> <strong>风险提醒</strong></div>
-        <div class="advice-text">${result.risks.replace(/\n/g, '<br>')}</div>
-      </div>` : ''}
-      <div class="warning-banner"><span>⚠️</span> AI 分析仅供参考，不构成任何投资建议。投资有风险，决策需谨慎。</div>`;
-    document.getElementById('market-input').value = '';
-    loadMarketHistory();
-  } catch(e) {
-    document.getElementById('market-results').innerHTML = `<div class="card" style="border-left:4px solid var(--danger);"><p class="text-sm">${e.message}</p></div>`;
-    showToast(e.message, 'error');
-  }
-  document.getElementById('market-loading').style.display = 'none';
-}
-
-async function loadMarketHistory() {
-  try {
-    marketHistory = await api('GET', '/market/history') || [];
-    const el = document.getElementById('market-history');
-    if (marketHistory.length === 0) { el.innerHTML = '<div class="text-muted text-sm">暂无分析记录</div>'; return; }
-    el.innerHTML = marketHistory.slice(0,10).map(m => `
-      <div style="padding:10px 0;border-bottom:1px solid var(--border);">
-        <div class="text-sm text-muted">${(m.content||'').slice(0,100)}${(m.content||'').length>100?'...':''}</div>
-        <div class="text-muted text-sm mt-1">${fmtDate(m.created_at)}</div>
-      </div>`).join('');
-  } catch(e) { /* ignore */ }
-}
-
-// ==================== REVIEW ====================
-async function loadReviews() {
-  try {
-    const data = await api('GET', '/reviews') || {};
-    reviews = data.reviews || [];
-    const pending = data.pending || [];
-
-    // Pending
-    const pendingEl = document.getElementById('review-pending');
-    if (pending.length === 0) {
-      pendingEl.innerHTML = '<div class="text-muted text-sm">暂无待复盘事项 — 你最近的投资行动都已复盘</div>';
-    } else {
-      pendingEl.innerHTML = pending.map(d => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
-          <div>
-            <span class="tag ${transactionTypeClass(d.decision_type)}">${d.decision_type}</span>
-            <strong>${d.asset_name||'--'}</strong>
-            <span class="text-sm text-muted">${fmtDate(d.decision_time)}</span>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="openReviewModal(${d.id})">复盘</button>
-        </div>`).join('');
-    }
-
-    // History
-    const histEl = document.getElementById('review-history');
-    if (reviews.length === 0) {
-      histEl.innerHTML = '<div class="text-muted text-sm">暂无复盘记录</div>';
-    } else {
-      histEl.innerHTML = reviews.map(r => `
-        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
-          <div class="text-sm">${r.conclusion || '--'}</div>
-          <div class="text-muted text-sm mt-1">
-            <span>AI 建议: ${r.advice_helpful || '--'}</span>
-            <span style="margin-left:12px;">${fmtDate(r.created_at)}</span>
-          </div>
-        </div>`).join('');
-    }
-  } catch(e) { /* ignore */ }
-}
-
-function openReviewModal(decisionId) {
-  document.getElementById('review-decision-id').value = decisionId;
-  document.getElementById('review-conclusion').value = '';
-  document.getElementById('review-helpful').value = '有效';
-  document.getElementById('review-memory').value = 'no';
-  openModal('review-modal');
-}
-
-async function saveReview() {
-    const data = {
-      decision_id: parseInt(document.getElementById('review-decision-id').value),
-    conclusion: document.getElementById('review-conclusion').value.trim(),
-    advice_helpful: document.getElementById('review-helpful').value,
-    save_to_memory: document.getElementById('review-memory').value === 'yes'
-  };
-  if (!data.conclusion) { showToast('请输入复盘结论', 'error'); return; }
-  try {
-    await api('POST', '/reviews', data);
-    showToast('复盘已保存');
-    closeModal('review-modal');
-    loadReviews();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-// ==================== MEMORY ====================
-async function loadMemories() {
-  try {
-    memories = await api('GET', '/memories') || [];
-    const el = document.getElementById('memory-list');
-    if (memories.length === 0) {
-      el.innerHTML = '<div class="text-muted text-sm">暂无长期记忆。完成复盘时可选择将有价值的经验写入长期记忆。</div>';
-      return;
-    }
-    el.innerHTML = memories.map(m => `
-      <div style="padding:12px 0;border-bottom:1px solid var(--border);">
-        <div class="text-sm">${m.content}</div>
-        <div class="text-muted text-sm mt-1">${fmtDate(m.created_at)} · 类型: ${m.memory_type||'投资经验'}</div>
-      </div>`).join('');
-  } catch(e) { /* ignore */ }
-}
-
-// ==================== SETTINGS ====================
-async function loadSettings() {
-  try {
-    const s = await api('GET', '/settings') || {};
-    document.getElementById('set-risk').value = s.risk_preference || '稳健';
-    document.getElementById('set-goal').value = s.investment_goal || '稳健增长';
-    document.getElementById('set-term').value = s.investment_horizon || '中期 (1-3年)';
-    document.getElementById('set-exp').value = s.experience_level || '有一定经验';
-    document.getElementById('set-full-position-limit').value = s.full_position_limit ?? '';
-    aiConfigs = s.ai_configs || [];
-    renderAIConfigOptions(s.active_ai_config_id);
-  } catch(e) { /* use defaults */ }
-}
-
-function providerDefaults(provider) {
-  const defaults = {
-    deepseek: { name:'DeepSeek 默认', model:'deepseek-v4-pro', base_url:'https://api.deepseek.com' },
-    openai: { name:'OpenAI', model:'gpt-4o-mini', base_url:'https://api.openai.com/v1' },
-    custom: { name:'自定义 API', model:'deepseek-v4-pro', base_url:'https://api.deepseek.com' },
-    claude: { name:'Claude', model:'claude-3-5-sonnet-latest', base_url:'https://api.anthropic.com/v1' }
-  };
-  return defaults[provider] || defaults.deepseek;
-}
-
-function renderAIConfigOptions(activeId) {
-  const select = document.getElementById('set-active-api');
-  if (!select) return;
-  if (aiConfigs.length === 0) {
-    aiConfigs = [{ id:'', name:'DeepSeek 默认', provider:'deepseek', api_key:'', model:'deepseek-v4-pro', base_url:'https://api.deepseek.com', reasoning_effort:'high' }];
-  }
-  select.innerHTML = aiConfigs.map(c =>
-    `<option value="${c.id}" ${c.id === activeId ? 'selected' : ''}>${c.name} · ${c.provider}</option>`
-  ).join('');
-  fillAIConfigForm(aiConfigs.find(c => c.id === activeId) || aiConfigs[0]);
-}
-
-function fillAIConfigForm(config) {
-  if (!config) return;
-  document.getElementById('set-ai-config-id').value = config.id || '';
-  document.getElementById('set-api-name').value = config.name || '';
-  document.getElementById('set-provider').value = config.provider || 'deepseek';
-  document.getElementById('set-apikey').value = config.api_key || '';
-  document.getElementById('set-model').value = config.model || providerDefaults(config.provider || 'deepseek').model;
-  document.getElementById('set-reasoning-effort').value = config.reasoning_effort || 'high';
-  document.getElementById('set-baseurl').value = config.base_url || providerDefaults(config.provider || 'deepseek').base_url;
-}
-
-async function selectAIConfig(id) {
-  const config = aiConfigs.find(c => c.id === id);
-  if (!config) return;
-  fillAIConfigForm(config);
-  try {
-    await api('POST', `/settings/ai/providers/${id}/activate`);
-    showToast('AI API 已启用');
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-function newAIConfigForm() {
-  const defaults = providerDefaults('deepseek');
-  fillAIConfigForm({
-    id: '',
-    name: defaults.name,
-    provider: 'deepseek',
-    api_key: '',
-    model: defaults.model,
-    base_url: defaults.base_url,
-    reasoning_effort: 'high'
-  });
-}
-
-async function activateSelectedAIConfig() {
-  const id = document.getElementById('set-ai-config-id').value;
-  if (!id) { showToast('请先保存新增 API 配置', 'warning'); return; }
-  try {
-    await api('POST', `/settings/ai/providers/${id}/activate`);
-    showToast('AI API 已启用');
-    await loadSettings();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function saveProfile() {
-  try {
-    const fullPositionLimit = numOrNull(document.getElementById('set-full-position-limit').value);
-    if (fullPositionLimit != null && fullPositionLimit < 0) { showToast('既定满仓上限不能为负数', 'error'); return; }
-    await api('PUT', '/user/profile', {
-      risk_preference: document.getElementById('set-risk').value,
-      investment_goal: document.getElementById('set-goal').value,
-      investment_horizon: document.getElementById('set-term').value,
-      experience_level: document.getElementById('set-exp').value,
-      full_position_limit: fullPositionLimit
-    });
-    const el = document.getElementById('profile-saved');
-    el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000);
-    showToast('用户画像已保存');
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function saveAIConfig() {
-  try {
-    const id = document.getElementById('set-ai-config-id').value;
-    const payload = {
-      name: document.getElementById('set-api-name').value.trim(),
-      provider: document.getElementById('set-provider').value,
-      api_key: document.getElementById('set-apikey').value,
-      model: document.getElementById('set-model').value,
-      base_url: document.getElementById('set-baseurl').value,
-      reasoning_effort: document.getElementById('set-reasoning-effort').value
-    };
-    if (!payload.name) { showToast('请填写 API 名称', 'error'); return; }
-    const result = id
-      ? await api('PUT', `/settings/ai/providers/${id}`, payload)
-      : await api('POST', '/settings/ai/providers', payload);
-    await api('POST', `/settings/ai/providers/${result.config.id}/activate`);
-    const el = document.getElementById('ai-config-saved');
-    el.style.display = 'inline'; setTimeout(() => el.style.display = 'none', 2000);
-    showToast('AI 配置已保存');
-    await loadSettings();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function deleteSelectedAIConfig() {
-  const id = document.getElementById('set-ai-config-id').value;
-  if (!id) { showToast('新增配置尚未保存', 'warning'); return; }
-  if (!confirm('确定删除当前 AI API 配置吗？')) return;
-  try {
-    await api('DELETE', `/settings/ai/providers/${id}`);
-    showToast('AI API 配置已删除');
-    await loadSettings();
-  } catch(e) { showToast(e.message, 'error'); }
-}
-
-async function testAIConnection() {
-  const el = document.getElementById('ai-test-result');
-  el.innerHTML = '<span class="loading"></span> 测试中...';
-  try {
-    const result = await api('POST', '/ai/test', {
-      provider: document.getElementById('set-provider').value,
-      api_key: document.getElementById('set-apikey').value,
-      model: document.getElementById('set-model').value,
-      base_url: document.getElementById('set-baseurl').value,
-      reasoning_effort: document.getElementById('set-reasoning-effort').value
-    });
-    el.innerHTML = `<span style="color:var(--success);">✓ 连接成功: ${result.message||''}</span>`;
-  } catch(e) {
-    el.innerHTML = `<span style="color:var(--danger);">✗ 连接失败: ${e.message}</span>`;
-  }
-}
-
-// ===== Init =====
-document.addEventListener('DOMContentLoaded', () => {
-  setAssetView(assetViewMode);
-  document.getElementById('txn-type')?.addEventListener('change', updateTransactionDerivedFields);
-  document.getElementById('txn-amount')?.addEventListener('input', updateTransactionDerivedFields);
-  document.getElementById('set-provider')?.addEventListener('change', (e) => {
-    if (document.getElementById('set-ai-config-id')?.value) return;
-    const defaults = providerDefaults(e.target.value);
-    document.getElementById('set-api-name').value = defaults.name;
-    document.getElementById('set-model').value = defaults.model;
-    document.getElementById('set-baseurl').value = defaults.base_url;
-  });
-  loadDashboard();
-  loadSettings();
-});
-</script>
+<script src="/static/js/app.js?v=20260604-refactor"></script>
 </body>
-</html>

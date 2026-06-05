@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -21,3 +21,12 @@ def list_memories(db: Session = Depends(get_db)):
         for m in items
     ]
 
+
+@router.delete("/memories/{memory_id}")
+def delete_memory(memory_id: int, db: Session = Depends(get_db)):
+    item = db.query(MemoryItem).filter(MemoryItem.id == memory_id).first()
+    if not item:
+        raise HTTPException(404, "长期记忆不存在")
+    db.delete(item)
+    db.commit()
+    return {"message": "长期记忆已删除"}

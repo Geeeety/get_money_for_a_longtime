@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.config import log
 from app.database import get_db
-from app.models import AIAdvice, Asset
-from app.schemas import AITestInput
+from app.models import AIAdvice, Asset, InvestmentDecision, MarketAnalysis, Review
+from app.schemas import AITestInput, FollowUpInput
 from app.services.ai_config import get_active_ai_config, normalize_provider_config
 from app.services.ai_parser import parse_asset_analysis_response
 from app.services.ai_providers import create_ai_provider
@@ -90,6 +90,67 @@ def generate_ai_analysis(db: Session = Depends(get_db)):
         "disclaimer": record.disclaimer,
         "created_at": record.created_at,
     }
+
+
+@router.post("/ai/follow-up")
+def ask_ai_follow_up(data: FollowUpInput, db: Session = Depends(get_db)):
+    question = data.question.strip()
+    if not question:
+        raise HTTPException(400, "请输入追问内容")
+
+    context = _build_follow_up_context(db, data)
+    system_prompt = (
+        "你是本地 AI 投资管家的追问助手。你只能提供辅助分析，不构成投资建议。\n"
+        "回答必须结合给定上下文，优先说明风险、不确定性和不行动理由。\n"
+        "不得承诺收益，不得鼓励重仓、杠杆或短期冲动交易。\n"
+        "如果上下文不足，明确说明可靠性有限。"
+    )
+    user_prompt = f"{context}\n\n用户追问：{question}"
+
+    try:
+        answer = call_llm(system_prompt, user_prompt, db)
+    except HTTPException:
+        answer = (
+            "当前未配置可用 AI API，无法生成真实追问回答。你仍可以先补充资产市值、成本、持有原因和复盘结论，"
+            "以便后续获得更可靠的分析。\n\n"
+            "AI 分析仅供参考，不构成任何投资建议。投资有风险，决策需谨慎。"
+        )
+
+    if "AI 分析仅供参考" not in answer:
+        answer += "\n\nAI 分析仅供参考，不构成任何投资建议。投资有风险，决策需谨慎。"
+    return {"answer": answer}
+
+
+def _build_follow_up_context(db: Session, data: FollowUpInput) -> str:
+    latest_advice = db.query(AIAdvice).order_by(AIAdvice.id.desc()).first()
+    latest_market = db.query(MarketAnalysis).order_by(MarketAnalysis.id.desc()).first()
+    recent_decisions = db.query(InvestmentDecision).order_by(InvestmentDecision.id.desc()).limit(5).all()
+    recent_reviews = db.query(Review).order_by(Review.id.desc()).limit(5).all()
+    history_lines = []
+    for item in data.history[-6:]:
+        role = item.get("role", "user")
+        content = " ".join(str(item.get("content", "")).split())[:300]
+        if content:
+            history_lines.append(f"- {role}: {content}")
+
+    decision_lines = [
+        f"- {d.decision_time} {d.asset_name or '未关联资产'} {d.decision_type} {d.amount or ''}，理由：{d.decision_reason or '--'}"
+        for d in recent_decisions
+    ]
+    review_lines = [
+        f"- 复盘#{r.id}: {r.conclusion or '--'}；AI有效性：{r.advice_effectiveness or r.advice_helpful or '--'}"
+        for r in recent_reviews
+    ]
+
+    return (
+        f"## 当前资产上下文\n{get_asset_context(db)}\n\n"
+        f"## 当前追问场景\n- 类型: {data.context_type}\n- 页面上下文: {data.context_summary or '无'}\n\n"
+        f"## 最近 AI 建议\n{latest_advice.summary if latest_advice else '暂无'}\n\n"
+        f"## 最近市场分析\n{latest_market.analysis if latest_market else '暂无'}\n\n"
+        f"## 最近投资行动\n{chr(10).join(decision_lines) if decision_lines else '暂无'}\n\n"
+        f"## 最近复盘\n{chr(10).join(review_lines) if review_lines else '暂无'}\n\n"
+        f"## 本轮追问历史\n{chr(10).join(history_lines) if history_lines else '暂无'}"
+    )
 
 
 @router.get("/ai/history")

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.config import log
 from app.database import get_db
-from app.models import Asset, AssetTransaction, InvestmentDecision
+from app.models import Asset, AssetSnapshot, AssetTransaction, InvestmentDecision
 from app.schemas import AssetCreate, AssetTransactionCreate, AssetUpdate
 from app.services.assets import asset_profit, infer_after_values, serialize_asset, serialize_transaction
 
@@ -16,9 +16,21 @@ ASSET_TYPES = {"股票", "基金", "贵金属", "债券", "现金"}
 ASSET_TYPE_ALIASES = {"债券/债权": "债券"}
 
 
-def add_decision_from_transaction(db: Session, asset: Asset, transaction: AssetTransaction):
+def add_decision_from_transaction(db: Session, asset: Asset, transaction: AssetTransaction, related_advice_id: int | None = None):
     if transaction.change_type not in INVESTMENT_ACTION_TYPES:
         return
+    snapshot = AssetSnapshot(
+        asset_id=asset.id,
+        asset_name=asset.asset_name,
+        asset_type=asset.asset_type,
+        current_value=transaction.value_after or 0,
+        cost_basis=transaction.cost_after,
+        current_profit=transaction.profit_after,
+        strategy_tags=asset.strategy_tags,
+        source="investment_action",
+    )
+    db.add(snapshot)
+    db.flush()
     reason = transaction.note or "由资产变动自动生成的投资行动记录"
     db.add(
         InvestmentDecision(
@@ -28,6 +40,8 @@ def add_decision_from_transaction(db: Session, asset: Asset, transaction: AssetT
             amount=transaction.amount,
             decision_time=transaction.change_date,
             decision_reason=reason,
+            related_advice_id=related_advice_id,
+            snapshot_id=snapshot.id,
         )
     )
 
@@ -153,7 +167,7 @@ def create_asset_transaction(asset_id: int, data: AssetTransactionCreate, db: Se
         change_date=data.change_date or datetime.date.today().isoformat(),
     )
     db.add(row)
-    add_decision_from_transaction(db, asset, row)
+    add_decision_from_transaction(db, asset, row, related_advice_id=data.related_advice_id)
 
     asset.current_value = value_after
     asset.cost_basis = cost_after

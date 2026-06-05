@@ -65,6 +65,22 @@ class AssetSnapshot(Base):
     snapshot_time = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
 
 
+class StrategyTag(Base):
+    __tablename__ = "strategy_tags"
+    id = sa.Column(sa.Integer, primary_key=True)
+    tag_name = sa.Column(sa.String, unique=True, nullable=False)
+    tag_type = sa.Column(sa.String, default="策略")
+    description = sa.Column(sa.Text, default="")
+    created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
+
+
+class AssetTag(Base):
+    __tablename__ = "asset_tags"
+    id = sa.Column(sa.Integer, primary_key=True)
+    asset_id = sa.Column(sa.Integer, nullable=False)
+    tag_id = sa.Column(sa.Integer, nullable=False)
+
+
 class AIAdvice(Base):
     __tablename__ = "ai_advices"
     id = sa.Column(sa.Integer, primary_key=True)
@@ -102,6 +118,7 @@ class InvestmentDecision(Base):
     decision_time = sa.Column("decision_date", sa.String, default=lambda: datetime.date.today().isoformat())
     decision_reason = sa.Column("reason", sa.Text, default="")
     related_advice_id = sa.Column(sa.Integer, nullable=True)
+    snapshot_id = sa.Column(sa.Integer, nullable=True)
     reviewed = sa.Column(sa.Integer, default=0)
     created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
 
@@ -110,7 +127,13 @@ class Review(Base):
     __tablename__ = "reviews"
     id = sa.Column(sa.Integer, primary_key=True)
     decision_id = sa.Column(sa.Integer, nullable=False)
+    result_profit = sa.Column(sa.Float, nullable=True)
+    is_profitable = sa.Column(sa.String, default="")
+    strategy_consistency = sa.Column(sa.String, default="")
+    emotional_trading = sa.Column(sa.String, default="")
+    risk_reward_match = sa.Column(sa.String, default="")
     conclusion = sa.Column(sa.Text, default="")
+    advice_effectiveness = sa.Column(sa.String, default="")
     advice_helpful = sa.Column(sa.String, default="有效")
     created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
 
@@ -130,3 +153,63 @@ class Settings(Base):
     id = sa.Column(sa.Integer, primary_key=True)
     key = sa.Column(sa.String, unique=True, nullable=False)
     value = sa.Column(sa.Text, default="")
+
+
+class ApiCallLog(Base):
+    __tablename__ = "api_call_logs"
+    id = sa.Column(sa.Integer, primary_key=True)
+    provider = sa.Column(sa.String, default="")
+    model_name = sa.Column(sa.String, default="")
+    call_type = sa.Column(sa.String, default="")
+    input_summary = sa.Column(sa.Text, default="")
+    output_summary = sa.Column(sa.Text, default="")
+    status = sa.Column(sa.String, default="")
+    error_message = sa.Column(sa.Text, default="")
+    created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
+
+
+class AgentRun(Base):
+    __tablename__ = "agent_runs"
+    id = sa.Column(sa.Integer, primary_key=True)
+    task_type = sa.Column(sa.String, nullable=False)
+    status = sa.Column(sa.String, default="queued")
+    input_summary = sa.Column(sa.Text, default="")
+    output_summary = sa.Column(sa.Text, default="")
+    error_message = sa.Column(sa.Text, default="")
+    created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
+    updated_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
+
+
+class AgentStep(Base):
+    __tablename__ = "agent_steps"
+    id = sa.Column(sa.Integer, primary_key=True)
+    run_id = sa.Column(sa.Integer, nullable=False)
+    step_order = sa.Column(sa.Integer, default=0)
+    tool_name = sa.Column(sa.String, default="")
+    tool_type = sa.Column(sa.String, default="")
+    permission = sa.Column(sa.String, default="")
+    input_summary = sa.Column(sa.Text, default="")
+    output_summary = sa.Column(sa.Text, default="")
+    status = sa.Column(sa.String, default="succeeded")
+    error_message = sa.Column(sa.Text, default="")
+    created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
+
+
+class AgentArtifact(Base):
+    __tablename__ = "agent_artifacts"
+    id = sa.Column(sa.Integer, primary_key=True)
+    run_id = sa.Column(sa.Integer, nullable=False)
+    artifact_type = sa.Column(sa.String, default="")
+    related_entity_type = sa.Column(sa.String, default="")
+    related_entity_id = sa.Column(sa.Integer, nullable=True)
+    content_summary = sa.Column(sa.Text, default="")
+    created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())
+
+
+class AgentCheckpoint(Base):
+    __tablename__ = "agent_checkpoints"
+    id = sa.Column(sa.Integer, primary_key=True)
+    run_id = sa.Column(sa.Integer, nullable=False)
+    checkpoint_name = sa.Column(sa.String, default="")
+    state_json = sa.Column(sa.Text, default="{}")
+    created_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.config import log
 from app.database import get_db
-from app.models import Asset, InvestmentDecision
+from app.models import AIAdvice, Asset, InvestmentDecision
 from app.schemas import DecisionCreate
 
 
@@ -15,6 +15,17 @@ router = APIRouter(prefix="/api")
 @router.get("/decisions")
 def list_decisions(db: Session = Depends(get_db)):
     decisions = db.query(InvestmentDecision).order_by(InvestmentDecision.id.desc()).all()
+    # batch-fetch related advice summaries
+    advice_ids = {d.related_advice_id for d in decisions if d.related_advice_id}
+    advice_map = {}
+    if advice_ids:
+        advices = db.query(AIAdvice).filter(AIAdvice.id.in_(advice_ids)).all()
+        for a in advices:
+            label = f"{a.created_at[:5] if a.created_at else '--'} {a.suggested_action or '建议'}"
+            if a.summary and len(a.summary) > 0:
+                short = a.summary[:40]
+                label += f" - {short}"
+            advice_map[a.id] = label
     return [
         {
             "id": d.id,
@@ -25,6 +36,7 @@ def list_decisions(db: Session = Depends(get_db)):
             "decision_time": d.decision_time,
             "decision_reason": d.decision_reason,
             "related_advice_id": d.related_advice_id,
+            "related_advice_label": advice_map.get(d.related_advice_id, ""),
             "reviewed": bool(d.reviewed),
             "created_at": d.created_at,
         }

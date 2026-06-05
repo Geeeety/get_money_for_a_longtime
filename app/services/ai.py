@@ -1,4 +1,6 @@
-from app.models import Asset
+from fastapi import HTTPException
+
+from app.models import ApiCallLog, Asset
 from app.services.ai_config import get_active_ai_config
 from app.services.ai_providers import create_ai_provider
 from app.services.settings import get_or_create_profile
@@ -8,7 +10,46 @@ def call_llm(system_prompt: str, user_prompt: str, db) -> str:
     """Call external AI API."""
     config = get_active_ai_config(db)
     provider = create_ai_provider(config)
-    return provider.chat(system_prompt, user_prompt)
+    input_summary = _compact_text(user_prompt)
+    try:
+        output = provider.chat(system_prompt, user_prompt)
+        _record_api_call(db, config, "llm_chat", input_summary, _compact_text(output), "success", "")
+        return output
+    except HTTPException as exc:
+        detail = str(exc.detail)
+        _record_api_call(db, config, "llm_chat", input_summary, "", "failed", detail)
+        raise
+    except Exception as exc:
+        _record_api_call(db, config, "llm_chat", input_summary, "", "failed", str(exc))
+        raise
+
+
+def _compact_text(text: str, limit: int = 500) -> str:
+    cleaned = " ".join((text or "").split())
+    return cleaned[:limit]
+
+
+def _record_api_call(
+    db,
+    config: dict,
+    call_type: str,
+    input_summary: str,
+    output_summary: str,
+    status: str,
+    error_message: str,
+):
+    db.add(
+        ApiCallLog(
+            provider=config.get("provider", ""),
+            model_name=config.get("model", ""),
+            call_type=call_type,
+            input_summary=input_summary,
+            output_summary=output_summary,
+            status=status,
+            error_message=error_message[:500],
+        )
+    )
+    db.commit()
 
 
 def get_asset_context(db) -> str:

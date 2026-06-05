@@ -36,6 +36,7 @@ class AssetTransactionCreate(BaseModel):
     profit_after: float | None = None
     change_date: str | None = None
     note: str = ""
+    related_advice_id: int | None = None
 
 
 class DecisionCreate(BaseModel):
@@ -51,12 +52,64 @@ class DecisionCreate(BaseModel):
 class ReviewCreate(BaseModel):
     decision_id: int
     conclusion: str
+    result_profit: float | None = None
+    is_profitable: str = ""
+    strategy_consistency: str = ""
+    emotional_trading: str = ""
+    risk_reward_match: str = ""
+    advice_effectiveness: str = ""
     advice_helpful: str = "有效"
     save_to_memory: bool = False
 
 
 class MarketInput(BaseModel):
     content: str
+
+
+class MarketUrlInput(BaseModel):
+    url: str
+
+
+class ReviewDecisionInput(BaseModel):
+    decision_id: int
+
+
+class MemoryCandidateInput(BaseModel):
+    review_id: int | None = None
+    decision_id: int | None = None
+    source_text: str = ""
+
+
+class AgentConfirmInput(BaseModel):
+    action: str = "confirm"
+
+
+class FollowUpInput(BaseModel):
+    question: str
+    context_type: str = "general"
+    context_summary: str = ""
+    history: list[dict[str, str]] = []
+
+
+class StrategyTagCreate(BaseModel):
+    tag_name: str
+    tag_type: str = "策略"
+    description: str = ""
+
+
+class AssetTagUpdate(BaseModel):
+    tag_ids: list[int] = []
+
+
+class RiskSettingsUpdate(BaseModel):
+    high_risk_education: bool = True
+    detailed_risk_explanation: bool = True
+    concentration_alert: bool = True
+    market_risk_alert: bool = True
+
+
+class OnboardingUpdate(BaseModel):
+    completed: bool = True
 
 
 class ProfileUpdate(BaseModel):

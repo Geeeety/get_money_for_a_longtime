@@ -27,9 +27,11 @@ Agent 技术实现应采用以下分层：
 ```text
 前端页面 / 用户操作
   ↓
-Agent Orchestrator（任务编排与状态机）
+LangGraph StateGraph / Subgraph（任务编排、状态机、checkpoint）
   ↓
-Tool Registry（受控工具注册表）
+Agent Nodes / Tool Nodes / Reflection / Human-in-the-loop
+  ↓
+Tool Registry（受控工具注册表与权限边界）
   ↓
 Domain Services（资产、市场、决策、复盘、记忆等服务）
   ↓
@@ -40,11 +42,12 @@ AI Gateway（统一模型与 search tool 适配层）
 
 其中：
 
-1. Agent Orchestrator 不直接访问外部 LLM API；
-2. Agent Orchestrator 不直接读写数据库表；
-3. Agent Orchestrator 只能调用 Tool Registry 中注册的受控工具；
-4. 外部模型、search tool、联网检索统一由 AI Gateway 管理；
-5. 所有关键输入、输出、工具调用和风险提示必须可追溯。
+1. LangGraph 负责执行图、条件分支、checkpoint 和 human-in-the-loop 恢复；
+2. Agent 节点不直接访问外部 LLM API；
+3. Agent 节点不直接读写数据库表；
+4. Agent 节点只能调用 Tool Registry 中注册的受控工具；
+5. 外部模型、search tool、联网检索统一由 AI Gateway 管理；
+6. 所有关键输入、输出、工具调用和风险提示必须可追溯。
 
 ---
 
@@ -101,18 +104,18 @@ Agent 不应：
 
 ## 5. 技术分层设计
 
-## 5.1 Agent Orchestrator
+## 5.1 LangGraph 编排层
 
-Agent Orchestrator 是 Agent 的核心编排层。
+LangGraph 是 Agent 的核心编排层。项目不从零实现通用 Agent 框架，而是基于 LangGraph 构建投资领域的受控 Agent 图。
 
 职责：
 
 1. 接收用户任务；
 2. 识别任务类型；
-3. 选择工作流；
-4. 调用工具；
+3. 选择 StateGraph / Subgraph；
+4. 执行节点和条件边；
 5. 聚合结果；
-6. 维护任务状态；
+6. 维护任务状态和 checkpoint；
 7. 输出结构化结果；
 8. 记录任务 trace。
 
@@ -120,14 +123,33 @@ Agent Orchestrator 是 Agent 的核心编排层。
 
 ```text
 app/services/agent/
-  orchestrator.py
+  graphs.py
+  nodes.py
+  runtime.py
   workflows.py
   state.py
-  policies.py
   tool_registry.py
+  tools.py
+  context.py
+  policies.py
+  artifacts.py
+  gateway.py
+  checkpoints.py
 ```
 
-Agent Orchestrator 不应依赖具体模型 Provider。它只知道存在一个 `ai_gateway` 工具，可以请求“生成资产分析”“分析市场信息”“使用 search tool 获取公开来源摘要”等能力。
+编排范式采用：
+
+```text
+外层确定性 StateGraph
+  + 局部 Plan-and-Solve
+  + 受控 ReAct 工具读取
+  + Reflection / Policy 输出自检
+  + Human-in-the-loop 敏感写入确认
+```
+
+LangGraph 节点不应依赖具体模型 Provider。它只知道存在受控的 `ai_gateway` 工具，可以请求“生成资产分析”“分析市场信息”“使用 search tool 获取公开来源摘要”等高层能力。
+
+ReAct 不作为全局自主 Agent 使用，只能在局部节点中调用白名单工具。Plan-and-Solve 只能生成受控步骤，不能生成任意 Prompt 执行。Reflection 只能修正或拒绝输出，不能绕过 Policy。
 
 ---
 

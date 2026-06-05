@@ -45,6 +45,25 @@ def _run_lightweight_migrations():
             if "prompt_version" not in columns:
                 conn.exec_driver_sql("ALTER TABLE ai_advices ADD COLUMN prompt_version VARCHAR DEFAULT ''")
 
+        if "investment_decisions" in table_names:
+            columns = {column["name"] for column in inspector.get_columns("investment_decisions")}
+            if "snapshot_id" not in columns:
+                conn.exec_driver_sql("ALTER TABLE investment_decisions ADD COLUMN snapshot_id INTEGER")
+
+        if "reviews" in table_names:
+            columns = {column["name"] for column in inspector.get_columns("reviews")}
+            review_columns = {
+                "result_profit": "FLOAT",
+                "is_profitable": "VARCHAR DEFAULT ''",
+                "strategy_consistency": "VARCHAR DEFAULT ''",
+                "emotional_trading": "VARCHAR DEFAULT ''",
+                "risk_reward_match": "VARCHAR DEFAULT ''",
+                "advice_effectiveness": "VARCHAR DEFAULT ''",
+            }
+            for name, column_type in review_columns.items():
+                if name not in columns:
+                    conn.exec_driver_sql(f"ALTER TABLE reviews ADD COLUMN {name} {column_type}")
+
 
 def get_db():
     db = SessionLocal()

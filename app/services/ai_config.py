@@ -105,6 +105,17 @@ def get_ai_configs(db) -> list[dict]:
     return configs
 
 
+def sanitize_ai_config(config: dict) -> dict:
+    safe = dict(config)
+    safe["api_key"] = ""
+    safe["api_key_set"] = bool(config.get("api_key"))
+    return safe
+
+
+def sanitize_ai_configs(configs: list[dict]) -> list[dict]:
+    return [sanitize_ai_config(config) for config in configs]
+
+
 def save_ai_configs(db, configs: list[dict]):
     set_setting(db, AI_CONFIGS_KEY, json.dumps(configs, ensure_ascii=False))
 
