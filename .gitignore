@@ -1,4 +1,6 @@
 .DS_Store
+.codegraph/
+.reasonix/
 原始设计文档/
 设计文档/
 data/
