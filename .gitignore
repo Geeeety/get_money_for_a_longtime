@@ -1,15 +1,10 @@
+.DS_Store
 原始设计文档/
 设计文档/
 data/
-scrpits/
+scripts/
 *.db
-项目规划.md
 scrpits/
 tests/
-安全检查清单.md
 项目规划.md
-Agent验收报告.md
 current_problem.md
-Demo脚本.md
-MVP验收报告.md
-UI验收记录.md

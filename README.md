@@ -1,15 +1,14 @@
 # 本地 AI 投资管家
 
-> 本地优先的个人投资与财务中枢，整合资产、市场信息、AI 建议、投资行动、复盘和长期记忆，帮助普通投资者看清资产结构、控制风险、形成长期投资纪律。
+> 基于本地部署的个人投资与财务中枢，整合资产、市场信息、AI 建议、投资行动、复盘和长期记忆，帮助普通投资者看清资产结构、控制风险、形成长期投资纪律。
 
 ---
 
 ## 产品定位
 
-本项目面向有基金、股票、黄金、债券等基础投资经验的普通个人投资者。
+本项目面向有一定基金、股票、黄金、债券等基础投资经验的普通个人投资者。
 
 它不直接执行交易，也不代替用户做最终投资决策，而是充当：
-
 - 资产配置助手
 - 投资纪律教练
 - 市场信息解释器
@@ -55,31 +54,6 @@ AI / Agent 分析风险与配置
 
 ---
 
-## 技术架构
-
-| 层次 | 当前实现 |
-|---|---|
-| 前端 | 本地 Web SPA，`index.html` + `/static/css/app.css` + `/static/js/app.js` |
-| 后端 | Python / FastAPI |
-| 数据库 | SQLite，本地优先 |
-| AI 能力 | OpenAI-compatible 外部模型 API，可在设置页配置 |
-| Agent 编排 | LangGraph StateGraph + Tool Registry + Policy + Trace |
-| 部署 | 本地 localhost |
-
-```text
-浏览器
-  ↓
-FastAPI 本地服务
-  ↓
-SQLite 本地数据库
-  ↓
-AI Gateway / Agent Tool Registry
-  ↓
-外部 LLM API（可选，未配置时安全降级）
-```
-
----
-
 ## 目录结构
 
 ```text
@@ -94,78 +68,19 @@ GM_LT/
 │   ├── schemas.py              # Pydantic 请求/响应模型
 │   ├── routers/                # API 路由
 │   └── services/               # 业务服务、AI、Agent、快照等
-├── scripts/
-│   ├── e2e_smoke.py            # MVP 接口级端到端验收
-│   └── agent_e2e_smoke.py      # Agent v1 接口级端到端验收
-├── tests/
-│   └── test_agent_unit.py      # Agent 单元测试
 ├── data/app.db                 # 默认本地 SQLite 数据库
-├── 设计文档/                   # 整理后的产品和技术设计文档
+├── index.html
+├── LICENSE
+├── main.py
 ├── README.md
-├── MVP验收报告.md
-├── Agent验收报告.md
-├── UI验收记录.md
-├── 安全检查清单.md
-└── Demo脚本.md
+└── requirments.txt
 ```
-
-说明：`index.html.before_frontend_refactor.bak` 是前端拆分前的备份文件，不参与项目运行。
-
----
-
-## 页面结构
-
-```text
-App
-├── 首页              # 当前组合状态、总资产、收益、风险、AI 今日建议
-├── 资产档案          # 资产档案列表、新增/编辑资产、资产变动记录
-├── AI 分析           # 普通 AI 分析、Agent 组合分析、追问 AI
-├── 市场信息          # 手动文本市场分析、URL 降级提示
-├── 复盘              # 待复盘事项、复盘草稿、历史复盘
-├── 长期记忆          # 记忆候选生成、确认写入、记忆列表
-├── 投资 Trace        # 投资行动列表与来源追溯
-├── Agent Trace       # Agent run、step、artifact、checkpoint 展示
-└── 设置              # 用户画像、AI API、风险提醒、数据导出
-```
-
----
-
-## Agent v1 能力
-
-当前已落地 4 个 Agent 工作流：
-
-| Agent | 接口 | 当前状态 |
-|---|---|---:|
-| PortfolioAnalysisAgent | `POST /api/agent/tasks/portfolio-analysis` | 可用 |
-| MarketInterpreterAgent | `POST /api/agent/tasks/market-text-analysis` | 可用 |
-| DecisionReviewAgent | `POST /api/agent/tasks/review-decision` | 可用 |
-| MemoryCuratorAgent | `POST /api/agent/tasks/memory-candidate` + confirm | 可用 |
-
-Agent v1 支持：
-
-- 创建 `AgentRun`
-- 记录 `AgentStep`
-- 保存 `AgentArtifact`
-- 持久化 `AgentCheckpoint`
-- 通过 Tool Registry 调用受控工具
-- 通过 AI Gateway 调用模型能力
-- 通过 Policy 注入风险提示、免责声明、不行动理由
-- 长期记忆写入前要求用户确认
-
-重要边界：
-
-- Agent 不直接调用外部 LLM API，只能通过 AI Gateway。
-- Agent 不直接读写数据库表，只能通过受控工具或服务层。
-- URL/search 当前是降级能力：未启用 search tool 时不会抓取网页，也不会声称已读取链接内容。
-- 未配置 AI API Key 时，AI / Agent 分析会返回安全降级提示或本地模拟分析。
 
 ---
 
 ## 快速开始
 
 ```bash
-cd /Users/jaffery/Desktop/GM_LT
-conda activate money
 pip install -r requirments.txt
 python main.py
 ```
@@ -203,7 +118,6 @@ AI API 在设置页配置。当前支持 OpenAI-compatible Provider，包括 Dee
 
 - 设置接口不会明文回传已保存的 API Key。
 - 数据导出默认排除 API Key。
-- 无 API Key 或调用失败时，系统会安全降级，不会阻断资产管理、复盘和本地 trace。
 
 ---
 
@@ -234,9 +148,9 @@ AI 建议的默认目标不是短期收益最大化，而是帮助普通投资�
 
 AI 和 Agent 提供分析、建议、提醒和复盘辅助，但所有投资决策由用户自行做出。
 
-### 所有建议必须有风险提示
+### 所有建议都尽可能有风险提示
 
-所有投资分析输出均应包含：
+所有投资分析输出均默认包含：
 
 > AI 分析仅供参考，不构成任何投资建议。投资有风险，决策需谨慎。
 
