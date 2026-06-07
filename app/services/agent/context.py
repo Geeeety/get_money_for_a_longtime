@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Asset, InvestmentDecision, MemoryItem, Review, UserProfile
 from app.services.agent.runtime import compact_text
+from app.services.tags import get_asset_tag_names, migrate_asset_tag_cache_to_links
 
 
 def build_agent_context(db: Session, max_items: int = 8) -> dict:
@@ -20,7 +21,7 @@ def build_agent_context(db: Session, max_items: int = 8) -> dict:
 
     payload = {
         "profile": _profile_context(profile),
-        "assets": [_asset_context(asset) for asset in assets],
+        "assets": [_asset_context(db, asset) for asset in assets],
         "allocation": allocation,
         "recent_decisions": [_decision_context(decision) for decision in decisions],
         "recent_reviews": [_review_context(review) for review in reviews],
@@ -42,7 +43,8 @@ def _profile_context(profile: UserProfile | None) -> dict:
     }
 
 
-def _asset_context(asset: Asset) -> dict:
+def _asset_context(db: Session, asset: Asset) -> dict:
+    migrate_asset_tag_cache_to_links(db, asset)
     return {
         "id": asset.id,
         "asset_name": asset.asset_name,
@@ -50,7 +52,7 @@ def _asset_context(asset: Asset) -> dict:
         "current_value": asset.current_value,
         "cost_basis": asset.cost_basis,
         "current_profit": asset.current_profit,
-        "strategy_tags": asset.strategy_tags,
+        "strategy_tags": "、".join(get_asset_tag_names(db, asset)),
         "holding_reason": compact_text(asset.holding_reason, 180),
     }
 

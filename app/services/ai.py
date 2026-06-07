@@ -4,6 +4,7 @@ from app.models import ApiCallLog, Asset
 from app.services.ai_config import get_active_ai_config
 from app.services.ai_providers import create_ai_provider
 from app.services.settings import get_or_create_profile
+from app.services.tags import get_asset_tag_names, migrate_asset_tag_cache_to_links
 
 
 def call_llm(system_prompt: str, user_prompt: str, db) -> str:
@@ -64,15 +65,17 @@ def get_asset_context(db) -> str:
     by_type = {}
     details = []
     for a in assets:
+        migrate_asset_tag_cache_to_links(db, a)
         by_type.setdefault(a.asset_type, {"count": 0, "value": 0, "cost": 0})
         by_type[a.asset_type]["count"] += 1
         by_type[a.asset_type]["value"] += a.current_value or 0
         by_type[a.asset_type]["cost"] += a.cost_basis or 0
         profit = a.current_profit or ((a.current_value or 0) - (a.cost_basis or 0)) if a.cost_basis else 0
         cost_text = f"¥{a.cost_basis:.0f}" if a.cost_basis is not None else "未填写"
+        tag_text = "、".join(get_asset_tag_names(db, a)) or "--"
         details.append(
             f"- {a.asset_name}（{a.asset_type}）市值 ¥{a.current_value:.0f}，"
-            f"成本 {cost_text}，收益 ¥{profit:+.0f}，策略: {a.strategy_tags}"
+            f"成本 {cost_text}，收益 ¥{profit:+.0f}，策略: {tag_text}"
         )
 
     type_summary = "、".join(
