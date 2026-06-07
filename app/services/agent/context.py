@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Asset, InvestmentDecision, MemoryItem, Review, UserProfile
 from app.services.agent.runtime import compact_text
-from app.services.tags import get_asset_tag_names, migrate_asset_tag_cache_to_links
+from app.services.tags import get_asset_tag_names
 
 
 def build_agent_context(db: Session, max_items: int = 8) -> dict:
@@ -44,7 +44,6 @@ def _profile_context(profile: UserProfile | None) -> dict:
 
 
 def _asset_context(db: Session, asset: Asset) -> dict:
-    migrate_asset_tag_cache_to_links(db, asset)
     return {
         "id": asset.id,
         "asset_name": asset.asset_name,

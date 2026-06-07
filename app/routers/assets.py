@@ -8,7 +8,7 @@ from app.database import get_db
 from app.models import Asset, AssetSnapshot, AssetTag, AssetTransaction, InvestmentDecision
 from app.schemas import AssetCreate, AssetTransactionCreate, AssetUpdate
 from app.services.assets import asset_profit, infer_after_values, serialize_asset, serialize_transaction
-from app.services.tags import ensure_tags_by_name, get_asset_tag_names, migrate_asset_tag_cache_to_links, set_asset_tags, split_tag_names
+from app.services.tags import ensure_tags_by_name, get_asset_tag_names, set_asset_tags, split_tag_names
 
 
 router = APIRouter(prefix="/api")
@@ -57,9 +57,6 @@ def list_assets(asset_type: str | None = None, db: Session = Depends(get_db)):
             raise HTTPException(400, "资产类型不支持")
         query = query.filter(Asset.asset_type == normalized_type)
     assets = query.order_by(Asset.id.desc()).all()
-    for asset in assets:
-        migrate_asset_tag_cache_to_links(db, asset)
-    db.commit()
     return [serialize_asset(db, a) for a in assets]
 
 
@@ -68,8 +65,6 @@ def get_asset_detail(asset_id: int, db: Session = Depends(get_db)):
     asset = db.query(Asset).filter(Asset.id == asset_id).first()
     if not asset:
         raise HTTPException(404, "资产不存在")
-    migrate_asset_tag_cache_to_links(db, asset)
-    db.commit()
     transactions = (
         db.query(AssetTransaction)
         .filter(AssetTransaction.asset_id == asset_id)
@@ -85,12 +80,13 @@ def get_asset_detail(asset_id: int, db: Session = Depends(get_db)):
 @router.post("/assets")
 def create_asset(data: AssetCreate, db: Session = Depends(get_db)):
     payload = data.model_dump(exclude={"initial_change_type", "initial_change_amount", "initial_change_date"})
+    tag_text = payload.pop("strategy_tags", "")
     if payload.get("current_profit") is None and payload.get("cost_basis") is not None:
         payload["current_profit"] = (payload.get("current_value") or 0) - (payload.get("cost_basis") or 0)
     asset = Asset(**payload)
     db.add(asset)
     db.flush()
-    tag_names = split_tag_names(payload.get("strategy_tags", ""))
+    tag_names = split_tag_names(tag_text)
     tags = ensure_tags_by_name(db, tag_names)
     set_asset_tags(db, asset, [tag.id for tag in tags])
     db.commit()

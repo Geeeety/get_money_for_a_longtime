@@ -2,7 +2,7 @@ import datetime
 import uuid
 
 from app.models import Asset, AssetSnapshot
-from app.services.tags import get_asset_tag_names, migrate_asset_tag_cache_to_links
+from app.services.tags import get_asset_tag_names
 
 
 def create_asset_snapshots(db, source: str, snapshot_group_id: str | None = None) -> tuple[str, list[AssetSnapshot]]:
@@ -12,7 +12,6 @@ def create_asset_snapshots(db, source: str, snapshot_group_id: str | None = None
     snapshots = []
 
     for asset in assets:
-        migrate_asset_tag_cache_to_links(db, asset)
         snapshot = AssetSnapshot(
             snapshot_group_id=group_id,
             asset_id=asset.id,

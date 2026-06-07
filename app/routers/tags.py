@@ -5,7 +5,7 @@ from app.database import get_db
 from app.models import Asset, AssetTag, StrategyTag
 from app.schemas import AssetTagUpdate, StrategyTagCreate
 from app.services.tags import ensure_default_tags, get_asset_tags as get_linked_asset_tags
-from app.services.tags import serialize_tag, set_asset_tags, sync_asset_tag_cache
+from app.services.tags import serialize_tag, set_asset_tags
 
 
 router = APIRouter(prefix="/api")
@@ -38,14 +38,8 @@ def delete_tag(tag_id: int, db: Session = Depends(get_db)):
     tag = db.query(StrategyTag).filter(StrategyTag.id == tag_id).first()
     if not tag:
         raise HTTPException(404, "标签不存在")
-    asset_ids = [row.asset_id for row in db.query(AssetTag).filter(AssetTag.tag_id == tag_id).all()]
     db.query(AssetTag).filter(AssetTag.tag_id == tag_id).delete()
     db.delete(tag)
-    for asset_id in asset_ids:
-        asset = db.query(Asset).filter(Asset.id == asset_id).first()
-        if asset:
-            remaining_names = [linked.tag_name for linked in get_linked_asset_tags(db, asset.id)]
-            sync_asset_tag_cache(asset, remaining_names)
     db.commit()
     return {"message": "标签已删除"}
 

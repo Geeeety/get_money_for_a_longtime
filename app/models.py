@@ -23,7 +23,6 @@ class Asset(Base):
     current_value = sa.Column(sa.Float, default=0)
     cost_basis = sa.Column("cost", sa.Float, nullable=True)
     current_profit = sa.Column("profit", sa.Float, nullable=True)
-    strategy_tags = sa.Column("strategy", sa.String, default="长期核心")
     holding_reason = sa.Column("reason", sa.String, default="")
     created_at = sa.Column(sa.String, default=lambda: datetime.date.today().isoformat())
     updated_at = sa.Column(sa.String, default=lambda: datetime.datetime.now().isoformat())

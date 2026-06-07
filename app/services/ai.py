@@ -4,7 +4,7 @@ from app.models import ApiCallLog, Asset
 from app.services.ai_config import get_active_ai_config
 from app.services.ai_providers import create_ai_provider
 from app.services.settings import get_or_create_profile
-from app.services.tags import get_asset_tag_names, migrate_asset_tag_cache_to_links
+from app.services.tags import get_asset_tag_names
 
 
 def call_llm(system_prompt: str, user_prompt: str, db) -> str:
@@ -65,7 +65,6 @@ def get_asset_context(db) -> str:
     by_type = {}
     details = []
     for a in assets:
-        migrate_asset_tag_cache_to_links(db, a)
         by_type.setdefault(a.asset_type, {"count": 0, "value": 0, "cost": 0})
         by_type[a.asset_type]["count"] += 1
         by_type[a.asset_type]["value"] += a.current_value or 0

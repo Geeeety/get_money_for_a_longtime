@@ -49,10 +49,7 @@ def get_asset_tags(db: Session, asset_id: int) -> list[StrategyTag]:
 
 
 def get_asset_tag_names(db: Session, asset: Asset) -> list[str]:
-    linked_tags = get_asset_tags(db, asset.id)
-    if linked_tags:
-        return [tag.tag_name for tag in linked_tags]
-    return split_tag_names(asset.strategy_tags)
+    return [tag.tag_name for tag in get_asset_tags(db, asset.id)]
 
 
 def get_asset_tag_ids(db: Session, asset_id: int) -> list[int]:
@@ -86,22 +83,4 @@ def set_asset_tags(db: Session, asset: Asset, tag_ids: list[int]) -> list[Strate
     db.query(AssetTag).filter(AssetTag.asset_id == asset.id).delete()
     for tag in tags:
         db.add(AssetTag(asset_id=asset.id, tag_id=tag.id))
-    sync_asset_tag_cache(asset, [tag.tag_name for tag in tags])
     return tags
-
-
-def migrate_asset_tag_cache_to_links(db: Session, asset: Asset) -> list[StrategyTag]:
-    if get_asset_tags(db, asset.id):
-        return get_asset_tags(db, asset.id)
-    tag_names = split_tag_names(asset.strategy_tags)
-    if not tag_names:
-        return []
-    tags = ensure_tags_by_name(db, tag_names)
-    for tag in tags:
-        db.add(AssetTag(asset_id=asset.id, tag_id=tag.id))
-    sync_asset_tag_cache(asset, [tag.tag_name for tag in tags])
-    return tags
-
-
-def sync_asset_tag_cache(asset: Asset, tag_names: list[str]):
-    asset.strategy_tags = "、".join(list(dict.fromkeys(tag_names)))
